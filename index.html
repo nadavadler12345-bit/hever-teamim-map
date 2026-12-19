@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מפת חבר טעמים — כל המקומות שמכבדים את הכרטיס הכחול</title>
+<meta name="description" content="מפה אינטראקטיבית של 1,606 מסעדות, בתי קפה ובתי עסק שמכבדים את כרטיס חבר טעמים בכל הארץ. חיפוש, סינון, קרוב אליי, מועדפים וניווט.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="מפת חבר טעמים">
+<meta property="og:description" content="כל 1,606 המקומות שמכבדים את הכרטיס הכחול של חבר טעמים — על מפה אחת. חפשו, סננו, נווטו.">
+<meta property="og:url" content="https://nadavadler12345-bit.github.io/hever-teamim-map/">
+<meta property="og:image" content="https://nadavadler12345-bit.github.io/hever-teamim-map/og.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b5fff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--blue:#0b5fff;--blue2:#00a3ff;--ink:#10233f;--muted:#64748f;--bg:#f6f8fc;--card:#fff;--line:#e3eaf4;--green:#0a9d58;--orange:#f59e0b;--red:#ef4444;--radius:18px;--shadow:0 10px 30px rgba(16,35,63,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font:inherit}
+#map{position:fixed;inset:0;z-index:1;background:#e8eef6}
+.leaflet-container{font:inherit}
+.place-label{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;color:var(--ink);box-shadow:0 2px 8px rgba(16,35,63,.15);white-space:nowrap}
+.place-label:before{display:none}
+.topbar{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;left:12px;z-index:1000;max-width:760px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:10px 14px;box-shadow:var(--shadow)}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--blue),var(--blue2));display:grid;place-items:center;color:#fff;font-size:22px;flex:0 0 auto}
+.brand h1{font-size:19px;margin:0;line-height:1.15}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.brand .spacer{flex:1}
+.icon-btn{width:42px;height:42px;border-radius:13px;background:#eef4ff;color:var(--blue);display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.searchrow{display:flex;gap:8px;margin-top:8px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 14px;box-shadow:var(--shadow);min-height:50px}
+.search input{flex:1;border:0;outline:0;background:transparent;font-size:16px;min-width:0}
+.filter-btn{background:var(--ink);color:#fff;border-radius:16px;padding:0 16px;font-weight:700;box-shadow:var(--shadow);min-height:50px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:9px 2px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:650;box-shadow:0 3px 10px rgba(16,35,63,.08)}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.locate{position:fixed;z-index:1000;left:14px;bottom:calc(190px + env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center;font-size:22px;color:var(--blue);border:1px solid var(--line)}
+.sheet{position:fixed;z-index:900;right:0;left:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -12px 35px rgba(16,35,63,.18);height:178px;transition:height .28s ease;display:flex;flex-direction:column;overflow:hidden}
+.sheet.open{height:min(62dvh,560px)}
+.sheet.full{height:calc(100dvh - 150px)}
+.handle{padding:9px 0 4px;display:grid;place-items:center;touch-action:none}
+.handle i{width:46px;height:5px;border-radius:99px;background:#cfd9e8;display:block}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:2px 16px 8px}
+.sheet-head b{font-size:16px}
+.sheet-head span{color:var(--muted);font-size:13px}
+.sheet-head .spacer{flex:1}
+.sort{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:13px}
+.list{overflow-y:auto;padding:2px 12px calc(84px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.card{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:13px;margin:0 0 10px;text-align:right;width:100%;align-items:flex-start}
+.card:active{transform:scale(.995)}
+.cat-ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:23px;flex:0 0 auto}
+.card h3{margin:0;font-size:16.5px;line-height:1.25}
+.card .meta{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:#eef4ff;color:var(--blue)}
+.tag.kosher{background:#e7f7ee;color:var(--green)}
+.tag.non{background:#fff4e0;color:#b45309}
+.tag.dist{background:#f1f5f9;color:var(--ink)}
+.fav{font-size:21px;color:#c3cede;padding:2px;flex:0 0 auto}
+.fav.on{color:var(--red)}
+.bottomnav{position:fixed;z-index:1100;right:12px;left:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:560px;margin:auto;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(4,1fr);padding:7px}
+.bottomnav button{border-radius:16px;padding:7px 2px 6px;color:var(--muted);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bottomnav button .ic{font-size:21px;line-height:1}
+.bottomnav button.active{background:#eaf2ff;color:var(--blue)}
+.panel{position:fixed;inset:0;z-index:1200;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(96px + env(safe-area-inset-bottom));display:none}
+.panel.show{display:block}
+.panel .wrap{max-width:760px;margin:auto}
+.panel h2{margin:4px 0 4px;font-size:25px}
+.panel .sub{color:var(--muted);margin:0 0 16px;line-height:1.5}
+.panel h3.sec{margin:22px 0 10px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-align:right}
+.tile .ic{font-size:26px}
+.tile b{display:block;margin-top:8px}
+.tile span{color:var(--muted);font-size:12.5px}
+.empty{background:#fff;border:1px dashed #c9d6e8;border-radius:18px;padding:28px 18px;text-align:center;color:var(--muted);line-height:1.6}
+.modal-bg{position:fixed;inset:0;z-index:1300;background:rgba(10,25,47,.45);display:none;align-items:flex-end;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.modal .grab{width:46px;height:5px;border-radius:99px;background:#cfd9e8;margin:2px auto 14px}
+.place-hero{display:flex;gap:13px;align-items:flex-start}
+.place-hero .cat-ico{width:58px;height:58px;font-size:29px;border-radius:18px}
+.place-hero h2{margin:0;font-size:23px;line-height:1.2}
+.place-hero p{margin:4px 0 0;color:var(--muted);line-height:1.5;font-size:14px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 10px}
+.action{border-radius:15px;padding:14px 10px;font-weight:800;font-size:15px;text-align:center;text-decoration:none;display:block}
+.action.primary{background:var(--blue);color:#fff}
+.action.secondary{background:#eaf2ff;color:var(--blue)}
+.action.ghost{background:#f1f5f9;color:var(--ink)}
+.detail{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-top:10px;line-height:1.65;font-size:14.5px}
+.detail b{color:var(--ink)}
+.detail .row{color:#33475f}
+.small-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.small-actions button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-weight:700;font-size:13.5px}
+.filters label{display:block;font-weight:800;margin:15px 0 7px;font-size:14px}
+.filters select{width:100%;padding:13px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px}
+.filters .rowbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:9px;margin-top:20px}
+.toast{position:fixed;z-index:2000;right:16px;left:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:#fff;border-radius:15px;padding:13px 16px;text-align:center;font-weight:700;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;transform:translateY(8px)}
+.toast.show{opacity:1;transform:none}
+.loading{position:fixed;inset:0;z-index:3000;background:linear-gradient(160deg,#eaf3ff,#fff);display:grid;place-items:center;text-align:center;padding:24px}
+.loading .logo{width:76px;height:76px;border-radius:24px;font-size:40px;margin:auto}
+.loading h1{margin:16px 0 6px}
+.loading p{color:var(--muted)}
+.spinner{width:34px;height:34px;border:4px solid #d7e6ff;border-top-color:var(--blue);border-radius:50%;margin:18px auto;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:900px){
+ .sheet{right:auto;width:420px;left:16px;bottom:16px;border-radius:24px;height:calc(100dvh - 190px)}
+ .sheet.open,.sheet.full{height:calc(100dvh - 190px)}
+ .locate{bottom:110px;left:452px}
+ .list{padding-bottom:18px}
+ .bottomnav{right:16px;left:auto;width:420px;margin:0}
+ .topbar{right:16px;left:auto;width:420px;margin:0}
+}
+</style>
+</head>
+<body>
+<div id="loading" class="loading"><div><div class="logo">🍽️</div><h1>מפת חבר טעמים</h1><p>טוען 1,606 מקומות בכל הארץ…</p><div class="spinner"></div></div></div>
+<div id="map" aria-label="מפת בתי העסק"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🍽️</div>
+    <div><h1>מפת חבר טעמים</h1><p id="stats">1,606 סניפים · 208 ערים · 757 כשרים</p></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="shareBtn" aria-label="שתפו את המפה" title="שתפו את המפה">↗</button>
+  </div>
+  <div class="searchrow">
+    <label class="search">🔎<input id="search" type="search" placeholder="חיפוש שם, עיר, כתובת או קטגוריה…" autocomplete="off"></label>
+    <button class="filter-btn" id="filterBtn">סינון</button>
+  </div>
+  <nav class="chips" id="chips" aria-label="סינונים מהירים"></nav>
+</header>
+
+<button class="locate" id="locateBtn" aria-label="קרוב אליי" title="קרוב אליי">◎</button>
+
+<section class="sheet" id="sheet" aria-label="רשימת מקומות">
+  <div class="handle" id="sheetHandle"><i></i></div>
+  <div class="sheet-head"><b id="listTitle">מקומות באזור</b><span id="listCount"></span><div class="spacer"></div>
+    <select class="sort" id="sortSel" aria-label="מיון"><option value="distance">הקרובים ביותר</option><option value="name">לפי שם</option></select>
+  </div>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="panel" id="discoverPanel"><div class="wrap">
+  <h2>גלה מקומות ✨</h2><p class="sub">רעיונות למקום הבא עם הכרטיס הכחול — קרוב אליכם, בחירת היום, ולפי קטגוריות וערים.</p>
+  <div id="discoverContent"></div>
+</div></section>
+
+<section class="panel" id="minePanel"><div class="wrap">
+  <h2>המקומות שלי ❤️</h2><p class="sub">המועדפים ששמרתם במכשיר הזה, והדיווחים ששלחתם.</p>
+  <div id="mineContent"></div>
+</div></section>
+
+<nav class="bottomnav" aria-label="ניווט ראשי">
+  <button data-view="map" class="active"><span class="ic">🗺️</span>מפה</button>
+  <button data-view="list"><span class="ic">☰</span>רשימה</button>
+  <button data-view="discover"><span class="ic">✨</span>גלה מקומות</button>
+  <button data-view="mine"><span class="ic">❤️</span>המקומות שלי</button>
+</nav>
+
+<div class="modal-bg" id="placeBg"><div class="modal" role="dialog" aria-modal="true"><div class="grab"></div><div id="placeContent"></div></div></div>
+
+<div class="modal-bg" id="filterBg"><div class="modal filters" role="dialog" aria-modal="true"><div class="grab"></div>
+  <h2 style="margin:0">סינון מתקדם</h2><p style="color:var(--muted)" id="filterCount"></p>
+  <label>עיר</label><select id="fCity"><option value="">כל הערים</option></select>
+  <label>קטגוריה</label><select id="fCategory"><option value="">כל הקטגוריות</option></select>
+  <label>סוג מטבח</label><select id="fCuisine"><option value="">כל המטבחים</option></select>
+  <label>כשרות</label><select id="fKosher"><option value="">הכול</option><option value="1">כשר</option><option value="0">לא כשר</option></select>
+  <label>אפשרויות</label><select id="fOption"><option value="">הכול</option><option>ישיבה במסעדה</option><option>איסוף עצמי</option><option>משלוחים</option></select>
+  <div class="rowbtns"><button class="action ghost" id="clearFilters">נקה הכול</button><button class="action primary" id="applyFilters">הצגת תוצאות</button></div>
+</div></div>
+
+<div class="modal-bg" id="reportBg"><div class="modal filters" role="dialog" aria-modal="true"><div class="grab"></div>
+  <h2 style="margin:0">דיווח על מידע שגוי</h2><p style="color:var(--muted)" id="reportPlace"></p>
+  <label>מה הבעיה?</label>
+  <select id="reportType"><option>העסק נסגר</option><option>כתובת שגויה</option><option>מידע לא מעודכן</option><option>העסק אינו מכבד את ההטבה</option><option>אחר</option></select>
+  <div class="rowbtns"><button class="action ghost" id="cancelReport">ביטול</button><button class="action primary" id="sendReport">שמירת דיווח</button></div>
+  <p style="color:var(--muted);font-size:13px;line-height:1.6">הדיווח נשמר במכשיר שלכם ב״המקומות שלי״. מומלץ לוודא מול בית העסק לפני הגעה.</p>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CAT_STYLE=[
+ [/מסעדת שף/,"👨‍🍳","#f3e8ff"],[/בית קפה/,"☕","#fff1e0"],[/גלידריה|מתוקים|קינוחים/,"🍦","#ffe7f1"],
+ [/מאפיה|קונדיטוריה/,"🥐","#fff4d6"],[/בר-פאב|יקבים|מבשלות/,"🍷","#ffe9e9"],[/מעדניה/,"🧀","#e9f7ee"],
+ [/מיצים|פירות/,"🧃","#e6f9f0"],[/תבלינים|פיצוחים/,"🌶️","#ffeee0"],[/מארזים/,"📦","#e8eefc"],
+ [/בריאות|משק/,"🥗","#e7f7ee"],[/מסעדה/,"🍽️","#eaf2ff"]];
+const catStyle=c=>{for(const[r,i,b]of CAT_STYLE)if(r.test(c))return[i,b];return["📍","#eef2f7"]};
+const catColor=c=>{const s=catStyle(c)[1];return{"#f3e8ff":"#9333ea","#fff1e0":"#d97706","#ffe7f1":"#db2777","#fff4d6":"#ca8a04","#ffe9e9":"#dc2626","#e9f7ee":"#059669","#e6f9f0":"#0d9488","#ffeee0":"#ea580c","#e8eefc":"#4f46e5","#e7f7ee":"#16a34a","#eaf2ff":"#0b5fff"}[s]||"#64748b"};
+let places=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=80,view="map";
+let favorites=new Set(JSON.parse(localStorage.getItem("hever-favorites")||"[]"));
+let reports=JSON.parse(localStorage.getItem("hever-reports")||"[]");
+const map=L.map("map",{zoomControl:false,renderer:L.canvas({padding:.4})}).setView([31.9,34.95],8);
+L.control.zoom({position:"topleft"}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const markerLayer=L.layerGroup().addTo(map);
+let userMarker=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function distKm(a,b){const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function distText(p){if(!userPos)return"";const d=distKm(userPos,p);return d<1?Math.round(d*1000)+" מ׳":d.toFixed(d<10?1:0)+" ק״מ"}
+function saveFavs(){localStorage.setItem("hever-favorites",JSON.stringify([...favorites]))}
+function matches(p){
+ const q=$("#search").value.trim().toLowerCase();
+ if(q&&![p.name,p.city,p.address,p.category,...(p.cuisines||[])].join(" ").toLowerCase().includes(q))return false;
+ if(activeChip==="kosher"&&!p.kosher)return false;
+ if(activeChip==="nonkosher"&&p.kosher)return false;
+ if(activeChip==="delivery"&&!p.options.includes("משלוחים"))return false;
+ if(activeChip==="pickup"&&!p.options.includes("איסוף עצמי"))return false;
+ if(activeChip==="dine"&&!p.options.includes("ישיבה במסעדה"))return false;
+ if(activeChip==="favorites"&&!favorites.has(p.id))return false;
+ const city=$("#fCity").value,cat=$("#fCategory").value,cui=$("#fCuisine").value,kos=$("#fKosher").value,opt=$("#fOption").value;
+ if(city&&p.city!==city)return false;
+ if(cat&&!p.category.split("|").map(s=>s.trim()).includes(cat))return false;
+ if(cui&&!(p.cuisines||[]).includes(cui))return false;
+ if(kos!==""&&p.kosher!==(kos==="1"))return false;
+ if(opt&&!p.options.includes(opt))return false;
+ return true;
+}
+function renderMarkers(){
+ markerLayer.clearLayers();markers.clear();
+ const z=map.getZoom(),r=z>=15?8:z>=13?6.5:z>=11?5:4;
+ for(const p of filtered){
+  const m=L.circleMarker([p.lat,p.lng],{radius:r,color:"#fff",weight:1.6,fillColor:catColor(p.category),fillOpacity:.95});
+  m.on("click",()=>openPlace(p.id));
+  if(z>=15)m.bindTooltip(esc(p.name),{permanent:true,direction:"top",offset:[0,-8],className:"place-label"});
+  m.addTo(markerLayer);markers.set(p.id,m);
+ }
+}
+function visiblePlaces(){
+ if(view==="list"||$("#search").value.trim()||activeChip!=="all")return filtered;
+ const b=map.getBounds().pad(-0.05);
+ const inside=filtered.filter(p=>b.contains([p.lat,p.lng]));
+ return inside.length?inside:filtered;
+}
+function sorted(list){
+ const arr=[...list];
+ if($("#sortSel").value==="name"||!userPos)arr.sort((a,b)=>a.name.localeCompare(b.name,"he"));
+ else arr.sort((a,b)=>distKm(userPos,a)-distKm(userPos,b));
+ return arr;
+}
+function cardHTML(p){
+ const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
+ return `<button class="card" data-place="${p.id}">
+  <span class="cat-ico" style="background:${bg}">${ico}</span>
+  <span style="flex:1;min-width:0"><h3>${esc(p.name)}</h3>
+  <div class="meta">${esc(p.category)} · ${esc(p.full_address)}${p.geo_accuracy!=="exact"?" · מיקום מקורב":""}</div>
+  <span class="tags">${userPos?`<span class="tag dist">📍 ${distText(p)}</span>`:""}<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>${p.options.map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span></span>
+  <span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></button>`;
+}
+function bindCards(root){
+ root.querySelectorAll("[data-place]").forEach(el=>el.addEventListener("click",e=>{
+  const fav=e.target.closest("[data-fav]");
+  if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return}
+  openPlace(+el.dataset.place);
+ }));
+}
+function renderList(){
+ const list=sorted(visiblePlaces());
+ $("#listTitle").textContent=view==="list"?"כל התוצאות":"מקומות באזור";
+ $("#listCount").textContent=list.length.toLocaleString("he-IL")+" מקומות";
+ const shown=list.slice(0,listLimit);
+ $("#list").innerHTML=shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
+  :`<div class="empty">לא נמצאו מקומות שמתאימים לחיפוש 😕<br>נסו לנקות מסננים או להתרחק במפה.</div>`;
+ bindCards($("#list"));
+ const more=$("#moreBtn");if(more)more.onclick=()=>{listLimit+=120;renderList()};
+}
+function applyFilters(announce){
+ filtered=places.filter(matches);listLimit=80;
+ renderMarkers();renderList();
+ $("#filterCount").textContent=filtered.length.toLocaleString("he-IL")+" תוצאות מתאימות";
+ if(announce)toast(filtered.length.toLocaleString("he-IL")+" מקומות נמצאו");
+}
+function toggleFav(id){
+ favorites.has(id)?favorites.delete(id):favorites.add(id);saveFavs();
+ renderList();if(view==="mine")renderMine();
+ toast(favorites.has(id)?"נוסף למקומות שלי ❤️":"הוסר מהמועדפים");
+}
+function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+p.full_address)}
+function openPlace(id){
+ const p=places.find(x=>x.id===id);if(!p)return;
+ const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
+ const q=encodeURIComponent(p.name+" "+p.full_address);
+ $("#placeContent").innerHTML=`
+  <div class="place-hero"><span class="cat-ico" style="background:${bg}">${ico}</span>
+   <div style="flex:1"><h2>${esc(p.name)}</h2><p>${esc(p.category)}${p.cuisines?.length?" · "+esc(p.cuisines.join(" · ")):""}</p></div>
+   <button class="fav ${fav?"on":""}" id="placeFav" aria-label="מועדפים" style="font-size:27px">${fav?"❤️":"🤍"}</button></div>
+  <div class="tags" style="margin-top:13px">${userPos?`<span class="tag dist">📍 ${distText(p)} מכם</span>`:""}
+   <span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"✓ כשר":"לא כשר"}</span>
+   ${p.options.map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</div>
+  <div class="actions">
+   <a class="action primary" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes">🚗 ניווט ב-Waze</a>
+   <a class="action secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${q}">🧭 Google Maps</a>
+   <a class="action ghost" target="_blank" rel="noopener" href="${gmapsSearch(p)}">⭐ דירוגים ותמונות</a>
+   <button class="action ghost" id="sharePlace">↗ שיתוף המקום</button>
+  </div>
+  <div class="detail">
+   <div class="row"><b>כתובת:</b> ${esc(p.full_address)}${p.geo_accuracy!=="exact"?' <span style="color:var(--muted)">(הסיכה במיקום מקורב — הכתובת היא הקובעת לניווט)</span>':""}</div>
+   <div class="row"><b>הטבה:</b> מכבד את הכרטיס הכחול ״חבר טעמים״</div>
+   ${p.notes?`<div class="row"><b>הערות:</b> ${esc(p.notes)}</div>`:""}
+  </div>
+  <div class="small-actions"><button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
+  <p style="color:var(--muted);font-size:12.5px;line-height:1.6">מקור: הרשימה הרשמית ב-hvr.co.il, עודכן 19.12.2026. מומלץ לוודא מול בית העסק לפני הגעה.</p>`;
+ $("#placeBg").classList.add("show");
+ $("#placeFav").onclick=()=>{toggleFav(id);openPlace(id)};
+ $("#closePlace").onclick=()=>$("#placeBg").classList.remove("show");
+ $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+", "+p.full_address,location.origin+location.pathname+"?place="+p.id);
+ $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=p.name+" · "+p.full_address;$("#reportBg").classList.add("show")};
+ history.replaceState(null,"","?place="+id);
+}
+async function shareText(title,text,url){
+ try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(text+"\n"+url);toast("הקישור הועתק 📋")}catch(e){prompt("העתיקו את הקישור:",url)}
+}
+function locate(fly=true){
+ if(!navigator.geolocation){toast("המכשיר לא תומך במיקום");return}
+ toast("מאתר את המיקום שלכם…");
+ navigator.geolocation.getCurrentPosition(pos=>{
+  userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  if(userMarker)userMarker.remove();
+  userMarker=L.circleMarker([userPos.lat,userPos.lng],{radius:9,color:"#fff",weight:3,fillColor:"#0b5fff",fillOpacity:1}).addTo(map).bindTooltip("אתם כאן",{direction:"top"});
+  if(fly)map.flyTo([userPos.lat,userPos.lng],14,{duration:.8});
+  $("#sortSel").value="distance";renderList();if(view==="discover")renderDiscover();
+  toast("המיקום נמצא 📍");
+ },()=>toast("לא הצלחנו לאתר מיקום — בדקו הרשאות"),{enableHighAccuracy:true,timeout:10000});
+}
+function sectionCards(title,list){
+ if(!list.length)return"";
+ return `<h3 class="sec">${title}</h3>`+list.map(cardHTML).join("");
+}
+function renderDiscover(){
+ const today=new Date();const seed=today.getFullYear()*372+(today.getMonth()+1)*31+today.getDate();
+ const picks=[...places].sort((a,b)=>((a.id*2654435761+seed)%997)-((b.id*2654435761+seed)%997)).slice(0,6);
+ const near=userPos?sorted(places).slice(0,6):[];
+ const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(s=>s.trim())))].filter(Boolean);
+ const cities=Object.entries(places.reduce((m,p)=>(m[p.city]=(m[p.city]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ $("#discoverContent").innerHTML=
+  (userPos?sectionCards("📍 קרוב אליכם",near):`<div class="empty">אפשרו מיקום כדי לראות מה קרוב אליכם<br><br><button class="action primary" id="discLocate" style="padding:12px 22px">קרוב אליי ◎</button></div>`)
+  +sectionCards("🌟 בחירת היום",picks)
+  +`<h3 class="sec">לפי קטגוריה</h3><div class="grid">${cats.map(c=>{const[i]=catStyle(c);const n=places.filter(p=>p.category.includes(c)).length;return `<button class="tile" data-cat="${esc(c)}"><span class="ic">${i}</span><b>${esc(c)}</b><span>${n.toLocaleString("he-IL")} מקומות</span></button>`}).join("")}</div>`
+  +`<h3 class="sec">ערים מובילות</h3><div class="grid">${cities.map(([c,n])=>`<button class="tile" data-city="${esc(c)}"><span class="ic">🏙️</span><b>${esc(c)}</b><span>${n.toLocaleString("he-IL")} מקומות</span></button>`).join("")}</div>`;
+ bindCards($("#discoverContent"));
+ const dl=$("#discLocate");if(dl)dl.onclick=()=>locate(false);
+ $$("#discoverContent [data-cat]").forEach(b=>b.onclick=()=>{$("#fCategory").value=b.dataset.cat;setView("map");applyFilters(true)});
+ $$("#discoverContent [data-city]").forEach(b=>b.onclick=()=>{$("#fCity").value=b.dataset.city;setView("map");applyFilters(true);
+  const ps=places.filter(p=>p.city===b.dataset.city);if(ps.length)map.flyToBounds(L.latLngBounds(ps.map(p=>[p.lat,p.lng])).pad(.08))});
+}
+function renderMine(){
+ const favs=places.filter(p=>favorites.has(p.id));
+ $("#mineContent").innerHTML=(favs.length?sectionCards("❤️ המועדפים שלי",sorted(favs))
+   :`<div class="empty">עדיין אין מועדפים 🤍<br>לחצו על הלב בכרטיס של מקום כדי לשמור אותו כאן.</div>`)
+  +(reports.length?`<h3 class="sec">⚠️ הדיווחים שלי</h3>`+reports.map(r=>`<div class="card" style="cursor:default"><span class="cat-ico" style="background:#fff4e0">⚠️</span><span><h3>${esc(r.name)}</h3><div class="meta">${esc(r.type)} · ${esc(r.date)}</div></span></div>`).join(""):"");
+ bindCards($("#mineContent"));
+}
+function setView(v){
+ view=v;
+ $$(".bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+ $("#discoverPanel").classList.toggle("show",v==="discover");
+ $("#minePanel").classList.toggle("show",v==="mine");
+ const sheet=$("#sheet");
+ sheet.classList.toggle("full",v==="list");
+ sheet.classList.toggle("open",v==="list");
+ sheet.style.display=(v==="discover"||v==="mine")?"none":"flex";
+ if(v==="discover")renderDiscover();
+ if(v==="mine")renderMine();
+ if(v==="map"||v==="list"){setTimeout(()=>{map.invalidateSize();renderList()},60)}
+}
+const CHIPS=[["all","הכול"],["near","◎ קרוב אליי"],["kosher","✓ כשר"],["nonkosher","לא כשר"],["delivery","🛵 משלוחים"],["pickup","🛍️ איסוף עצמי"],["dine","🍽️ ישיבה"],["favorites","❤️ מועדפים"]];
+$("#chips").innerHTML=CHIPS.map(([k,t])=>`<button class="chip${k==="all"?" active":""}" data-chip="${k}">${t}</button>`).join("");
+$$("#chips .chip").forEach(ch=>ch.onclick=()=>{
+ if(ch.dataset.chip==="near"){locate();return}
+ activeChip=ch.dataset.chip;
+ $$("#chips .chip").forEach(c=>c.classList.toggle("active",c===ch));
+ applyFilters();
+});
+let searchTimer;
+$("#search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>applyFilters(),220)});
+$("#sortSel").onchange=renderList;
+$("#locateBtn").onclick=()=>locate();
+$("#shareBtn").onclick=()=>shareText("מפת חבר טעמים","כל המקומות שמכבדים את הכרטיס הכחול של חבר טעמים — על מפה אחת:",location.origin+location.pathname);
+$("#filterBtn").onclick=()=>{$("#filterCount").textContent=filtered.length.toLocaleString("he-IL")+" תוצאות מתאימות";$("#filterBg").classList.add("show")};
+$("#applyFilters").onclick=()=>{$("#filterBg").classList.remove("show");applyFilters(true)};
+$("#clearFilters").onclick=()=>{["fCity","fCategory","fCuisine","fKosher","fOption"].forEach(id=>$("#"+id).value="");$("#search").value="";activeChip="all";$$("#chips .chip").forEach(c=>c.classList.toggle("active",c.dataset.chip==="all"));applyFilters()};
+["fCity","fCategory","fCuisine","fKosher","fOption"].forEach(id=>$("#"+id).addEventListener("change",()=>{
+ const keep={city:$("#fCity").value,cat:$("#fCategory").value,cui:$("#fCuisine").value,kos:$("#fKosher").value,opt:$("#fOption").value};
+ const n=places.filter(matches).length;
+ $("#filterCount").textContent=n.toLocaleString("he-IL")+" תוצאות מתאימות";
+}));
+$$(".bottomnav button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+["placeBg","filterBg","reportBg"].forEach(id=>$("#"+id).addEventListener("click",e=>{if(e.target.id===id)e.target.classList.remove("show")}));
+$("#cancelReport").onclick=()=>$("#reportBg").classList.remove("show");
+$("#sendReport").onclick=()=>{
+ const p=places.find(x=>x.id===reportId);if(!p)return;
+ reports.unshift({id:p.id,name:p.name,type:$("#reportType").value,date:new Date().toLocaleDateString("he-IL")});
+ localStorage.setItem("hever-reports",JSON.stringify(reports));
+ $("#reportBg").classList.remove("show");toast("הדיווח נשמר, תודה 🙏");
+};
+let dragY=null;
+const handle=$("#sheetHandle"),sheet=$("#sheet");
+handle.addEventListener("pointerdown",e=>{dragY=e.clientY;handle.setPointerCapture(e.pointerId)});
+handle.addEventListener("pointerup",e=>{
+ if(dragY===null)return;const dy=e.clientY-dragY;dragY=null;
+ if(view==="list")return;
+ if(dy<-30)sheet.classList.add("open");else if(dy>30)sheet.classList.remove("open");
+ else sheet.classList.toggle("open");
+});
+let moveTimer;
+map.on("moveend zoomend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(()=>{renderMarkers();if(view==="map")renderList()},160)});
+async function init(){
+ try{
+  const res=await fetch("places.json");places=await res.json();
+ }catch(e){$("#loading").innerHTML="<div><h1>אופס 😕</h1><p>לא הצלחנו לטעון את הנתונים. בדקו חיבור ורעננו.</p></div>";return}
+ const cities=[...new Set(places.map(p=>p.city))].sort((a,b)=>a.localeCompare(b,"he"));
+ const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(s=>s.trim())))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"he"));
+ const cuis=[...new Set(places.flatMap(p=>p.cuisines||[]))].sort((a,b)=>a.localeCompare(b,"he"));
+ $("#fCity").innerHTML='<option value="">כל הערים</option>'+cities.map(c=>`<option>${esc(c)}</option>`).join("");
+ $("#fCategory").innerHTML='<option value="">כל הקטגוריות</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");
+ $("#fCuisine").innerHTML='<option value="">כל המטבחים</option>'+cuis.map(c=>`<option>${esc(c)}</option>`).join("");
+ $("#stats").textContent=`${places.length.toLocaleString("he-IL")} סניפים · ${cities.length} ערים · ${places.filter(p=>p.kosher).length.toLocaleString("he-IL")} כשרים`;
+ applyFilters();
+ $("#loading").style.display="none";
+ const pid=new URLSearchParams(location.search).get("place");
+ if(pid){const p=places.find(x=>x.id===+pid);if(p){map.setView([p.lat,p.lng],15);openPlace(p.id)}}
+}
+init();
+</script>
+</body>
+</html>
