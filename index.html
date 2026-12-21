@@ -725,6 +725,16 @@ html[data-theme="dark"] .cmp-table .cmp-best{background:#17304f}
 .cmp-head-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .cmp-head-btns button{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:750;font-size:12.5px}
 @media(max-width:480px){.cmp-table{font-size:12.5px}.cmp-table th,.cmp-table td{padding:7px 6px}.cmp-head-btns button{padding:6px 7px}}
+
+/* ===== Phase 9 feature 3.1: clear compare button on every list card =====
+   Root cause live test missed it: it was a bare grey ⚖️ glyph, no background,
+   border or text, beside the heart. Now a labelled pill, clearly tappable. */
+.card .card-actions{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto}
+.card .cmp{font-size:12.5px;font-weight:800;min-width:64px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:6px 8px;color:var(--blue);background:#eaf2ff;border:1.5px solid #b9d2f7;border-radius:999px;white-space:nowrap}
+.card .cmp.on{color:#fff;background:var(--blue);border-color:var(--blue)}
+html[data-theme="dark"] .card .cmp{color:#9cc4ff;background:#17304f;border-color:#2c4a73}
+html[data-theme="dark"] .card .cmp.on{color:#fff;background:#1450b4;border-color:#1450b4}
+@media(max-width:380px){.card .cmp{min-width:58px;font-size:11.5px;padding:6px 5px}}
 </style>
 </head>
 <body>
@@ -1287,14 +1297,14 @@ function cardHTML(p){
   <span style="flex:1;min-width:0"><h3><bdi>${de(p.name)}</bdi></h3>
   <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":`<bdi>${de(cleanAddress(p))}</bdi>${geoInfo(p).k==="approx"?" · מיקום מקורב":geoInfo(p).k==="missing"?" · אין מיקום במפה":""}`}</div>
   <span class="tags">${cardTags(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span></span>
-  <span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓⚖️":"⚖️"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></button>`;
+  <span class="card-actions"><span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></span></button>`;
 }
 function bindCards(root){
  root.querySelectorAll("[data-place]").forEach(el=>el.addEventListener("click",e=>{
   const fav=e.target.closest("[data-fav]");
   if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return}
   const cmp=e.target.closest("[data-cmp]");
-  if(cmp){e.stopPropagation();toggleCompare(+cmp.dataset.cmp);renderList();return}
+  if(cmp){e.stopPropagation();toggleCompare(+cmp.dataset.cmp);syncCompareUI(+cmp.dataset.cmp);return}
   openPlace(+el.dataset.place);
  }));
 }
@@ -1410,7 +1420,7 @@ function openPlace(id){
  $("#placeFav").onclick=e=>{toggleFav(id);const f=favorites.has(id);e.currentTarget.textContent=f?"❤️":"🤍";e.currentTarget.classList.toggle("on",f)};
  $("#closePlace").onclick=closePlace;
  $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+(isOnline(p)?" — חנות אונליין":", "+cleanAddress(p)),location.origin+location.pathname+"#place="+p.id);
- $("#compareBtn").onclick=e=>{toggleCompare(p.id);e.currentTarget.textContent=compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"};
+ $("#compareBtn").onclick=e=>{toggleCompare(p.id);e.currentTarget.textContent=compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה";syncCompareUI(p.id)};
  $("#addListBtn").onclick=()=>addToList(p.id);
  const _ca=$("#copyAddrBtn");if(_ca)_ca.onclick=async()=>{try{await navigator.clipboard.writeText(p.name+", "+cleanAddress(p));toast("הכתובת הועתקה 📋")}catch(e){prompt("העתיקו את הכתובת:",p.name+", "+cleanAddress(p))}};
  $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=p.name+" · "+(isOnline(p)?"אונליין":cleanAddress(p))+" · מזהה סניף "+p.id+" · כרטיס: "+(p.card==="blue"?"כחול (חבר טעמים)":p.card==="yellow"?"צהוב (חבר של קבע)":"שני הכרטיסים");$("#reportNote").value="";$("#reportFix").value="";$("#reportError").style.display="none";$("#reportBg").classList.add("show")};
@@ -1677,6 +1687,7 @@ function renderCompareBar(){
  $("#compareText").textContent=compareReplace!=null?"⚖️ בחרו עסק מהרשימה או מהמפה להחלפה":"⚖️ "+placesText(compareSet.size)+" להשוואה";
  document.body.classList.toggle("compare-on",compareSet.size>0);
 }
+function syncCompareUI(id){const on=compareSet.has(id);$$("[data-cmp=\""+id+"\"]").forEach(el=>{el.classList.toggle("on",on);el.setAttribute("aria-pressed",on);el.setAttribute("aria-label",on?"הסרה מההשוואה":"הוספה להשוואה");el.textContent=on?"✓ בהשוואה":"⚖️ השוואה"});const b=$("#compareBtn");if(b&&(location.hash.match(/place=(\d+)/)||[])[1]==String(id))b.textContent=on?"✓ בהשוואה":"⚖️ הוספה להשוואה"}
 function clearCompare(){compareSet.clear();compareReplace=null;saveCompare();renderCompareBar();$("#compareBg").classList.remove("show");renderList()}
 $("#compareClear").onclick=clearCompare;
 $("#compareClearAll").onclick=()=>{clearCompare();toast("ההשוואה נוקתה")};
