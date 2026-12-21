@@ -120,6 +120,7 @@ input,select{font:inherit}
 :root{--focus:#005fcc}
 html[data-theme="dark"]{--ink:#e8eef7;--muted:#a7b6ca;--bg:#0e1622;--card:#16222f;--line:#2a3a4d;--shadow:0 10px 30px rgba(0,0,0,.45)}
 html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .leaflet-tile{filter:brightness(.8) invert(.92) hue-rotate(180deg) saturate(.65)}
 html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button{background:var(--card);color:var(--ink)}
 html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
 html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#0e1622}
@@ -366,7 +367,7 @@ function saveSettings(){localStorage.setItem("hever-settings",JSON.stringify(set
 const map=L.map("map",{zoomControl:false,renderer:L.canvas({padding:.4})}).setView([31.9,34.95],8);
 L.control.zoom({position:"topleft"}).addTo(map);
 const lightTiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-const darkTiles=L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'});
+const darkTiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 let activeTiles=null;
 function flyTo(ll,z){settings.reduceMotion?map.setView(ll,z):map.flyTo(ll,z,{duration:.8})}
 function flyBounds(b){settings.reduceMotion?map.fitBounds(b):map.flyToBounds(b)}
