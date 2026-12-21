@@ -1952,6 +1952,9 @@ let wayResults=[],wayLimit=60,wayLayer=null,wayEnds=null;
 /* Real routing is opt-in only: geometry lives in memory (never localStorage),
    keyed to the exact endpoints+mode it was fetched for. Default = air line. */
 let wayReal=null,wayConsent=false,wayBusy=false,wayMsg="";
+/* Typed-but-unsubmitted origin/destination text, kept verbatim (spaces included)
+   across re-renders so re-rendering the panel never eats typed city names. */
+let wayDraft=null;
 function saveWay(){try{localStorage.setItem("hever-way",JSON.stringify(wayState))}catch(e){}}
 function cityPoint(city){
  const pts=places.filter(p=>p.city===city&&hasMapPin(p));if(!pts.length)return null;
@@ -2073,8 +2076,16 @@ function drawWayLine(){
 function fmtWayDist(d){return d<1?Math.round(d*1000)+" מ׳":d.toFixed(d<10?1:0)+" ק״מ"}
 function renderWay(){
  const box=$("#wayContent");if(!box)return;
+ const ae=document.activeElement;
+ const focusId=ae&&(ae.id==="wayFrom"||ae.id==="wayTo")?ae.id:null;
+ const selS=focusId?ae.selectionStart:null,selE=focusId?ae.selectionEnd:null;
  const ends=computeWay();drawWayLine();
  const epVal=ep=>ep?(ep.type==="me"?"המיקום שלי":ep.label||ep.value):"";
+ const fromVal=wayDraft?wayDraft.from:epVal(wayState.from);
+ const toVal=wayDraft?wayDraft.to:epVal(wayState.to);
+ const modeLabel=wayRealActive()
+  ?`אמצעי תחבורה (המסלול חושב ${wayState.mode==="walk"?"להליכה":"לרכב"} ב-OSRM)`
+  :"אמצעי תחבורה (העדפה בלבד — החישוב אווירי)";
  const needMe=(wayState.from&&wayState.from.type==="me"||wayState.to&&wayState.to.type==="me")&&!userPos;
  box.innerHTML=`
   ${wayRealActive()
@@ -2087,8 +2098,8 @@ function renderWay(){
   ${wayMsg?`<div class="route-note" role="status">${esc(wayMsg)}</div>`:""}
   <datalist id="wayCities">${cityList.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
   <div class="way-form">
-   <div><label for="wayFrom">מוצא (עיר או שם עסק)</label><input id="wayFrom" list="wayCities" value="${esc(epVal(wayState.from))}" placeholder="למשל: תל אביב-יפו" autocomplete="off"></div>
-   <div><label for="wayTo">יעד (עיר או שם עסק)</label><input id="wayTo" list="wayCities" value="${esc(epVal(wayState.to))}" placeholder="למשל: חיפה" autocomplete="off"></div>
+   <div><label for="wayFrom">מוצא (עיר או שם עסק)</label><input id="wayFrom" list="wayCities" value="${esc(fromVal)}" placeholder="למשל: תל אביב-יפו" autocomplete="off"></div>
+   <div><label for="wayTo">יעד (עיר או שם עסק)</label><input id="wayTo" list="wayCities" value="${esc(toVal)}" placeholder="למשל: חיפה" autocomplete="off"></div>
    <div><label for="wayDev">סטייה מקסימלית מהקו</label><select id="wayDev">${[1,3,5,10].map(n=>`<option value="${n}" ${wayState.dev===n?"selected":""}>עד ${n} ק״מ</option>`).join("")}</select></div>
    <div><label for="wayCard">כרטיס</label><select id="wayCard">
      <option value="all" ${wayState.card==="all"?"selected":""}>שני הכרטיסים</option>
@@ -2099,7 +2110,7 @@ function renderWay(){
      <option value="" ${wayState.kosher===""?"selected":""}>הכול</option>
      <option value="1" ${wayState.kosher==="1"?"selected":""}>כשר בלבד (נתון מאומת)</option></select></div>
   </div>
-  <label style="display:block;font-weight:800;margin:0 0 2px">אמצעי תחבורה (העדפה בלבד — החישוב אווירי)</label>
+  <label id="wayModeLabel" style="display:block;font-weight:800;margin:0 0 2px">${modeLabel}</label>
   <div class="seg" id="wayMode" role="group" aria-label="אמצעי תחבורה" style="grid-template-columns:1fr 1fr">
    <button data-mode="car" aria-pressed="${wayState.mode==="car"}">🚗 רכב</button>
    <button data-mode="walk" aria-pressed="${wayState.mode==="walk"}">🚶 הליכה</button>
@@ -2120,19 +2131,19 @@ function renderWay(){
   <div id="wayResults">${wayResultsHTML(ends,needMe)}</div>`;
  const readEndsSilent=()=>{const f=parseEndpoint($("#wayFrom").value),t=parseEndpoint($("#wayTo").value);
   if(f===undefined||t===undefined){const r=$("#wayResults");if(r)r.innerHTML='<div class="empty">לא זיהינו מוצא או יעד — בחרו עיר מהרשימה או שם עסק קיים במאגר.</div>';return false}
-  wayState.from=f;wayState.to=t;return true};
+  wayState.from=f;wayState.to=t;wayDraft={from:$("#wayFrom").value,to:$("#wayTo").value};return true};
  const readEnds=()=>{
   const f=parseEndpoint($("#wayFrom").value),t=parseEndpoint($("#wayTo").value);
   if(f===undefined||t===undefined){const r=$("#wayResults");if(r)r.innerHTML='<div class="empty">לא זיהינו מוצא או יעד — בחרו עיר מהרשימה או שם עסק קיים במאגר.</div>';return false}
-  wayState.from=f;wayState.to=t;return true};
+  wayState.from=f;wayState.to=t;wayDraft={from:$("#wayFrom").value,to:$("#wayTo").value};return true};
  $("#wayGo").onclick=()=>{if(!readEnds())return;saveWay();wayLimit=60;
   const need=(wayState.from&&wayState.from.type==="me"||wayState.to&&wayState.to.type==="me")&&!userPos;
   if(need){locate(false);toast("אשרו מיקום כדי לחשב מהמיקום שלכם — הוא לא נשמר ולא נשלח")}
   renderWay()};
- $("#wayMe").onclick=()=>{wayState.from={type:"me",value:"",label:"המיקום שלי"};saveWay();
+ $("#wayMe").onclick=()=>{wayState.from={type:"me",value:"",label:"המיקום שלי"};if(wayDraft)wayDraft.from="המיקום שלי";saveWay();
   if(!userPos)locate(false);renderWay()};
- $("#waySwap").onclick=()=>{if(!readEnds())return;[wayState.from,wayState.to]=[wayState.to,wayState.from];saveWay();renderWay()};
- $("#wayClear").onclick=()=>{wayState.from=null;wayState.to=null;wayResults=[];wayEnds=null;saveWay();drawWayLine();renderWay()};
+ $("#waySwap").onclick=()=>{if(!readEnds())return;[wayState.from,wayState.to]=[wayState.to,wayState.from];if(wayDraft)[wayDraft.from,wayDraft.to]=[wayDraft.to,wayDraft.from];saveWay();renderWay()};
+ $("#wayClear").onclick=()=>{wayState.from=null;wayState.to=null;wayDraft={from:"",to:""};wayResults=[];wayEnds=null;saveWay();drawWayLine();renderWay()};
  $("#wayShowMap").onclick=()=>{if(!wayEnds)return;setView("map");drawWayLine();
   setTimeout(()=>flyBounds(L.latLngBounds([[wayEnds.A.lat,wayEnds.A.lng],[wayEnds.B.lat,wayEnds.B.lng]]).pad(.15)),80)};
  $("#wayDev").onchange=e=>{if(!readEndsSilent())return;wayState.dev=+e.target.value;saveWay();wayLimit=60;renderWay()};
@@ -2143,6 +2154,10 @@ function renderWay(){
  $$("#waySort button").forEach(b=>b.onclick=()=>{if(!readEndsSilent())return;wayState.sort=b.dataset.sort;saveWay();wayLimit=60;renderWay()});
  const wc=$("#wayConsent");if(wc)wc.onchange=e=>{wayConsent=e.target.checked;if(!wayConsent){wayReal=null;wayMsg=""}renderWay()};
  const wr=$("#wayRealBtn");if(wr)wr.onclick=()=>{if(!readEnds())return;saveWay();fetchWayReal()};
+ const syncDraft=()=>{wayDraft={from:$("#wayFrom").value,to:$("#wayTo").value}};
+ $("#wayFrom").addEventListener("input",syncDraft);
+ $("#wayTo").addEventListener("input",syncDraft);
+ if(focusId){const el=$("#"+focusId);if(el){el.focus();try{el.setSelectionRange(selS,selE)}catch(e){}}}
  bindWayCards();
 }
 function wayResultsHTML(ends,needMe){
