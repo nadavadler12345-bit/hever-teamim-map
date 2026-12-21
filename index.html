@@ -1454,40 +1454,54 @@ function renderActiveChips(){
    Explicit navigation (flyTo/flyBounds) cancels a pending auto-fit. */
 let _fitTimer=null,_fitSig=null,_autoFocused=false,_autoFitMove=false;
 function cancelAutoFit(){if(_fitTimer){clearTimeout(_fitTimer);_fitTimer=null}}
-function scheduleFitToResults(){
+function _fitSigNow(){const q=$("#search").value.trim();
+ return [q,cardFilter,activeChip,F.city,F.cat,F.cui,F.kos,F.opt,F.geo,nlActive().map(x=>x.key+"="+x.value).join(",")].join("|")}
+function _doFitToResults(){
+ if(areaOnly||F.rad||(view!=="map"&&view!=="list"))return;
+ const pins=filtered.filter(hasMapPin);
+ if(!pins.length)return; /* no results: leave the map where it is */
+ try{map.invalidateSize()}catch(e){}
+ const b=L.latLngBounds(pins.map(p=>[p.lat,p.lng]));
+ const span=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest());
+ const cur=map.getBounds(),curSpan=Math.max(cur.getNorth()-cur.getSouth(),cur.getEast()-cur.getWest());
+ if(pins.length>1&&span>0.001&&cur.contains(b)&&span>curSpan*0.45)return; /* already framed */
+ if(pins.length===1||span<=0.001){
+  if(cur.contains([pins[0].lat,pins[0].lng])&&map.getZoom()>=14)return;
+  _autoFocused=true;_autoFitMove=true;
+  settings.reduceMotion?map.setView([pins[0].lat,pins[0].lng],15):map.flyTo([pins[0].lat,pins[0].lng],15,{duration:.8});
+ }else{
+  _autoFocused=true;_autoFitMove=true;
+  map.fitBounds(b.pad(.08),{padding:[36,36],maxZoom:15,animate:!settings.reduceMotion});
+ }
+}
+function scheduleFitToResults(force){
  const q=$("#search").value.trim();
- const sig=[q,cardFilter,activeChip,F.city,F.cat,F.cui,F.kos,F.opt,F.geo,nlActive().map(x=>x.key+"="+x.value).join(",")].join("|");
- const changed=sig!==_fitSig;_fitSig=sig;
- if(areaOnly||F.rad){cancelAutoFit();return}
+ const sig=_fitSigNow();
+ /* Skipped states must not consume the signature: otherwise turning
+    areaOnly/radius off with the same query would never re-fit (live bug). */
+ if(areaOnly||F.rad){cancelAutoFit();_fitSig=null;return}
  const active=q.length>=2||F.city||F.cat||F.cui||F.kos!==""||F.opt||F.geo||activeChip!=="all"||nlActive().length>0;
- if(!active){cancelAutoFit();
+ if(!active){cancelAutoFit();_fitSig=sig;
   if(_autoFocused){_autoFocused=false;_autoFitMove=true;
    settings.reduceMotion?map.setView([31.9,34.95],8):map.flyTo([31.9,34.95],8,{duration:.8})}
   return}
- if(!changed||(view!=="map"&&view!=="list"))return;
+ if(view!=="map"&&view!=="list"){_fitSig=null;return}
+ /* Explicit search (Enter / apply filters / chip) fits immediately instead
+    of waiting out the typing debounce, and bypasses the signature guard:
+    the same query re-submitted must still frame the results. */
+ if(force){cancelAutoFit();_fitSig=sig;_doFitToResults();return}
+ if(sig===_fitSig)return;
+ _fitSig=sig;
  cancelAutoFit();
  _fitTimer=setTimeout(()=>{ _fitTimer=null;
-  if(areaOnly||view!=="map"&&view!=="list")return;
-  const pins=filtered.filter(hasMapPin);
-  if(!pins.length)return; /* no results: leave the map where it is */
-  const b=L.latLngBounds(pins.map(p=>[p.lat,p.lng]));
-  const span=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest());
-  const cur=map.getBounds(),curSpan=Math.max(cur.getNorth()-cur.getSouth(),cur.getEast()-cur.getWest());
-  if(pins.length>1&&span>0.001&&cur.contains(b)&&span>curSpan*0.45)return; /* already framed */
-  if(pins.length===1||span<=0.001){
-   if(cur.contains([pins[0].lat,pins[0].lng])&&map.getZoom()>=14)return;
-   _autoFocused=true;_autoFitMove=true;
-   settings.reduceMotion?map.setView([pins[0].lat,pins[0].lng],15):map.flyTo([pins[0].lat,pins[0].lng],15,{duration:.8});
-  }else{
-   _autoFocused=true;_autoFitMove=true;
-   map.fitBounds(b.pad(.08),{padding:[36,36],maxZoom:15,animate:!settings.reduceMotion});
-  }
- },550);
+  if(_fitSigNow()!==sig)return; /* stale: a newer search superseded this one */
+  _doFitToResults();
+ },300);
 }
 function applyFilters(announce){
  const _cs=$("#clearSearch");if(_cs)_cs.classList.toggle("show",!!$("#search").value);
  readFilters();filtered=places.filter(matches);window._filterVer=(window._filterVer||0)+1;listLimit=60;renderActiveChips();
- renderMarkers();renderList();scheduleFitToResults();
+ renderMarkers();renderList();scheduleFitToResults(!!announce);
  if(!filtered.length&&$("#search").value.trim()&&view==="map")$("#sheet").classList.add("open");
  $("#filterCount").textContent=resultsText(filtered.length);const _rl=$("#resultsLive");if(_rl)_rl.textContent=filtered.length.toLocaleString("he-IL")+" תוצאות";
  if(announce)toast("נמצאו "+placesText(filtered.length));
