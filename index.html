@@ -113,6 +113,7 @@ input,select{font:inherit}
 .detail b{color:var(--ink)}
 .detail .row{color:#33475f}
 .small-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.route-nav-all{display:inline-flex;align-items:center;min-height:44px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-weight:700;font-size:13.5px;color:var(--ink);text-decoration:none}
 .small-actions button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-weight:700;font-size:13.5px}
 .filters label{display:block;font-weight:800;margin:15px 0 7px;font-size:14px}
 .filters select{width:100%;padding:13px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px}
@@ -130,7 +131,7 @@ input,select{font:inherit}
 html[data-theme="dark"]{--ink:#e8eef7;--muted:#a7b6ca;--bg:#0e1622;--card:#16222f;--line:#2a3a4d;--shadow:0 10px 30px rgba(0,0,0,.45)}
 html[data-theme="dark"] body{background:var(--bg)}
 html[data-theme="dark"] body.tiles-regular .leaflet-tile{filter:brightness(.82) invert(.92) hue-rotate(180deg) saturate(.6)}
-html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button,html[data-theme="dark"] .route-nav-all{background:var(--card);color:var(--ink)}
 html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
 html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#0e1622}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -735,6 +736,33 @@ html[data-theme="dark"] .cmp-table .cmp-best{background:#17304f}
 html[data-theme="dark"] .card .cmp{color:#9cc4ff;background:#17304f;border-color:#2c4a73}
 html[data-theme="dark"] .card .cmp.on{color:#fff;background:#1450b4;border-color:#1450b4}
 @media(max-width:380px){.card .cmp{min-width:58px;font-size:11.5px;padding:6px 5px}}
+
+/* ===== Phase 9 feature 4: smart shopping route (local only, air-distance order) ===== */
+.bottomnav{grid-template-columns:repeat(5,1fr)}
+.bottomnav button{position:relative}
+.nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#7C3AED;color:#fff;font-size:11px;font-weight:900;display:none;place-items:center;line-height:1}
+.nav-badge.show{display:grid}
+@media(max-width:430px){.bottomnav button{font-size:10px;padding-inline:1px}}
+.card .rte{font-size:12.5px;font-weight:800;min-width:64px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:6px 8px;color:#5b21b6;background:#f3e8ff;border:1.5px solid #d8b4fe;border-radius:999px;white-space:nowrap}
+.card .rte.on{color:#fff;background:#7C3AED;border-color:#7C3AED}
+html[data-theme="dark"] .card .rte{color:#d8b4fe;background:#2e1065;border-color:#5b21b6}
+html[data-theme="dark"] .card .rte.on{color:#fff;background:#7C3AED;border-color:#7C3AED}
+@media(max-width:380px){.card .rte{min-width:58px;font-size:11.5px;padding:6px 5px}}
+.route-note{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.6;margin:0 0 12px}
+.route-ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.route-ctl label{font-weight:800;font-size:13px;display:block;margin-bottom:4px}
+.route-ctl select{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:15px}
+@media(max-width:430px){.route-ctl{grid-template-columns:1fr}}
+.route-stop{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin:0 0 8px}
+.route-num{flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:#7C3AED;color:#fff;font-weight:900;display:grid;place-items:center;font-size:15px}
+.route-stop .grow{flex:1;min-width:0}
+.route-stop h3{margin:2px 0 3px;font-size:15.5px}
+.route-stop .meta{color:var(--muted);font-size:12.5px;line-height:1.5}
+.route-leg{color:var(--muted);font-size:12.5px;font-weight:700;margin:0 0 8px;padding-inline-start:42px}
+.route-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.route-actions button,.route-actions a{min-height:44px;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:750;font-size:12.5px;display:inline-flex;align-items:center;text-decoration:none}
+.route-actions button:disabled{opacity:.45}
+.route-num-icon{background:#7C3AED;color:#fff;border:2.5px solid #fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:900;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -803,11 +831,17 @@ html[data-theme="dark"] .card .cmp.on{color:#fff;background:#1450b4;border-color
   <div id="mineContent"></div>
 </div></section>
 
+<section class="panel" id="routePanel" aria-label="סיבוב הקניות שלי"><div class="wrap"><button class="panel-close" data-close-panel>← חזרה למפה</button>
+  <h2>סיבוב הקניות שלי 🧭</h2><p class="sub">בחרו עד 10 בתי עסק, סדרו אותם ידנית או בקשו סדר ביקור יעיל. הסדר מחושב במכשיר לפי מרחק אווירי משוער בלבד — בלי שירות ניתוב, בלי מרחקי כביש ובלי זמני נסיעה מומצאים.</p>
+  <div id="routeContent"></div>
+</div></section>
+
 <nav class="bottomnav" aria-label="ניווט ראשי">
   <button data-view="map" class="active" aria-current="page"><span class="ic">🗺️</span>מפה</button>
   <button data-view="list"><span class="ic">☰</span>רשימה</button>
   <button data-view="discover"><span class="ic">✨</span>גלה מקומות</button>
   <button data-view="mine"><span class="ic">❤️</span>המקומות שלי</button>
+  <button data-view="route"><span class="ic">🧭</span>סיבוב קניות<span class="nav-badge" id="routeBadge" aria-label="תחנות בסיבוב"></span></button>
 </nav>
 
 <div class="modal-bg" id="placeBg"><div class="modal" role="dialog" aria-modal="true" aria-label="פרטי בית עסק"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><div id="placeContent"></div></div></div>
@@ -886,7 +920,7 @@ html[data-theme="dark"] .card .cmp.on{color:#fff;background:#1450b4;border-color
   <button class="panel-close" id="privacyClose">← חזרה למפה</button>
   <h2 style="margin-top:14px">פרטיות</h2>
   <div class="detail">
-   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, דיווחים, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
+   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, סיבוב קניות, דיווחים, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
    <div class="row"><b>מה לא קורה:</b> אין חשבון משתמש, אין מעקב, אין שליחת נתונים אישיים לשרת. האתר סטטי (GitHub Pages).</div>
    <div class="row"><b>חיפוש בשפה טבעית:</b> משפט כמו ״פיצה כשרה בתל אביב״ מפורק למסננים במכשיר בלבד — בלי שירות AI חיצוני ובלי שליחת החיפוש לשרת.</div>
    <div class="row"><b>מיקום:</b> מתבקש רק כשלוחצים ״קרוב אליי״, משמש לחישוב מרחקים במכשיר ואינו נשלח לשום מקום. אפשר לבחור עיר ידנית בלי הרשאת מיקום.</div>
@@ -939,6 +973,12 @@ const lsJSON=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d
 const lsIds=k=>{const v=lsJSON(k,[]);return Array.isArray(v)?v.map(Number).filter(Number.isFinite):[]};
 let favorites=new Set(lsIds("hever-favorites"));
 let compareSet=new Set(lsIds("hever-compare"));
+/* Phase 9 feature 4: shopping route, ordered stop ids + preferences, device only */
+let routeState=(()=>{const v=lsJSON("hever-route",{});const o=(v&&typeof v==="object"&&!Array.isArray(v))?v:{};
+ return{ids:(Array.isArray(o.ids)?o.ids.map(Number).filter(Number.isFinite):[]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,10),
+ mode:o.mode==="walk"?"walk":"car",start:(o.start==="me"||Number.isFinite(+o.start)&&o.start!==""&&o.start!=null)?String(o.start):"",
+ end:(Number.isFinite(+o.end)&&o.end!==""&&o.end!=null)?String(o.end):""}})();
+let routeStops=routeState.ids;
 let cardFilter=(location.hash.match(/card=(blue|yellow|all)/)||[])[1]||localStorage.getItem("hever-card")||"all";
 if(!["blue","yellow","all"].includes(cardFilter))cardFilter="all";
 let clusterMode=false,areaOnly=false,searchIndex=new Map(),acItems=[];
@@ -1297,12 +1337,14 @@ function cardHTML(p){
   <span style="flex:1;min-width:0"><h3><bdi>${de(p.name)}</bdi></h3>
   <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":`<bdi>${de(cleanAddress(p))}</bdi>${geoInfo(p).k==="approx"?" · מיקום מקורב":geoInfo(p).k==="missing"?" · אין מיקום במפה":""}`}</div>
   <span class="tags">${cardTags(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span></span>
-  <span class="card-actions"><span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></span></button>`;
+  <span class="card-actions"><span class="rte ${routeStops.includes(p.id)?"on":""}" data-route="${p.id}" role="button" aria-pressed="${routeStops.includes(p.id)}" aria-label="${routeStops.includes(p.id)?"הסרה מהסיבוב":"הוספה לסיבוב"}" title="סיבוב קניות">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 לסיבוב"}</span><span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></span></button>`;
 }
 function bindCards(root){
  root.querySelectorAll("[data-place]").forEach(el=>el.addEventListener("click",e=>{
   const fav=e.target.closest("[data-fav]");
   if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return}
+  const rte=e.target.closest("[data-route]");
+  if(rte){e.stopPropagation();toggleRoute(+rte.dataset.route);return}
   const cmp=e.target.closest("[data-cmp]");
   if(cmp){e.stopPropagation();toggleCompare(+cmp.dataset.cmp);syncCompareUI(+cmp.dataset.cmp);return}
   openPlace(+el.dataset.place);
@@ -1403,7 +1445,7 @@ function openPlace(id){
    <a class="action ghost" target="_blank" rel="noopener" href="${gmapsSearch(p)}">דירוגים ותמונות</a>
    <button class="action ghost" id="sharePlace">שיתוף המקום</button>`:`<button class="action ghost" id="sharePlace">שיתוף המקום</button>`}
   </div>
-  <div class="small-actions place-secondary" role="group" aria-label="פעולות נוספות על העסק"><button id="addListBtn">📋 הוספה לרשימה</button><button id="compareBtn">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"}</button>${isOnline(p)||!cleanAddress(p)?"":'<button id="copyAddrBtn">📋 העתקת כתובת</button>'}<button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
+  <div class="small-actions place-secondary" role="group" aria-label="פעולות נוספות על העסק"><button id="addListBtn">📋 הוספה לרשימה</button><button id="compareBtn">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"}</button><button id="routeBtn">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 הוספה לסיבוב"}</button>${isOnline(p)||!cleanAddress(p)?"":'<button id="copyAddrBtn">📋 העתקת כתובת</button>'}<button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
   <div class="detail">
    ${isOnline(p)?`<div class="row"><b>מימוש:</b> חנות אונליין — אין כתובת סניף ואין ניווט למפה.</div>`:`<div class="row"><b>כתובת:</b> ${cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:'<span class="unknown">לא ידועה</span>'}</div><div class="row"><b>דיוק מיקום:</b> ${geoInfo(p).label}. ${geoInfo(p).desc}${canNavigate(p)?"":" אין ניווט כי אין כתובת או קואורדינטות שמישות."}</div>`}
    <div class="row"><b>הטבה:</b> ${p.card==="both"?"מכבד את שני הכרטיסים":p.card==="yellow"?"מכבד את הכרטיס הצהוב ״חבר של קבע״":"מכבד את הכרטיס הכחול ״חבר טעמים״"} (לפי הרשימה הרשמית)</div>
@@ -1421,6 +1463,7 @@ function openPlace(id){
  $("#closePlace").onclick=closePlace;
  $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+(isOnline(p)?" — חנות אונליין":", "+cleanAddress(p)),location.origin+location.pathname+"#place="+p.id);
  $("#compareBtn").onclick=e=>{toggleCompare(p.id);e.currentTarget.textContent=compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה";syncCompareUI(p.id)};
+ $("#routeBtn").onclick=()=>toggleRoute(p.id);
  $("#addListBtn").onclick=()=>addToList(p.id);
  const _ca=$("#copyAddrBtn");if(_ca)_ca.onclick=async()=>{try{await navigator.clipboard.writeText(p.name+", "+cleanAddress(p));toast("הכתובת הועתקה 📋")}catch(e){prompt("העתיקו את הכתובת:",p.name+", "+cleanAddress(p))}};
  $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=p.name+" · "+(isOnline(p)?"אונליין":cleanAddress(p))+" · מזהה סניף "+p.id+" · כרטיס: "+(p.card==="blue"?"כחול (חבר טעמים)":p.card==="yellow"?"צהוב (חבר של קבע)":"שני הכרטיסים");$("#reportNote").value="";$("#reportFix").value="";$("#reportError").style.display="none";$("#reportBg").classList.add("show")};
@@ -1646,17 +1689,19 @@ function renderMine(){
 }
 function setView(v){
  view=v;
- document.body.classList.toggle("panel-open",v==="discover"||v==="mine");if(v==="discover"||v==="mine")$("#toast").classList.remove("show");
+ document.body.classList.toggle("panel-open",v==="discover"||v==="mine"||v==="route");if(v==="discover"||v==="mine"||v==="route")$("#toast").classList.remove("show");
  $("#aboutPanel").classList.remove("show");$("#privacyPanel").classList.remove("show");
  $$(".bottomnav button").forEach(b=>{const on=b.dataset.view===v;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  $("#discoverPanel").classList.toggle("show",v==="discover");
  $("#minePanel").classList.toggle("show",v==="mine");
+ $("#routePanel").classList.toggle("show",v==="route");
  const sheet=$("#sheet");
  sheet.classList.toggle("full",v==="list");
  sheet.classList.toggle("open",v==="list");
- sheet.style.display=(v==="discover"||v==="mine")?"none":"flex";
+ sheet.style.display=(v==="discover"||v==="mine"||v==="route")?"none":"flex";
  if(v==="discover")renderDiscover();
  if(v==="mine")renderMine();
+ if(v==="route")renderRoute();
  if(v==="map"||v==="list"){setTimeout(()=>{map.invalidateSize();renderList()},60)}
 }
 const CHIPS=[["all","הכול"],["near","◎ קרוב אליי"],["kosher","✓ כשר"],["nonkosher","לא כשר"],["delivery","🛵 משלוחים"],["pickup","🛍️ איסוף עצמי"],["dine","🍽️ ישיבה"],["favorites","❤️ מועדפים"],["both","🔵🟡 שני הכרטיסים"],["online","🌐 אונליין"]];
@@ -1670,6 +1715,193 @@ $$("#chips .chip").forEach(ch=>ch.onclick=()=>{
  ch.scrollIntoView({behavior:settings.reduceMotion?"auto":"smooth",inline:"center",block:"nearest"});
  applyFilters();
 });
+
+/* ===== Phase 9 feature 4: smart shopping route =====
+   Local only. No routing service: the suggested order is nearest-neighbour + 2-opt
+   over straight-line (air) distances and is labelled estimated everywhere.
+   No road distances, no travel times, no ETA are ever shown. Car/walk is a
+   preference that only picks the per-stop navigation link type. */
+let routeReplaceIdx=null,routeLayer=null;
+function saveRoute(){routeState.ids=routeStops;try{localStorage.setItem("hever-route",JSON.stringify(routeState))}catch(e){}}
+function renderRouteBadge(){const b=$("#routeBadge");if(!b)return;b.textContent=routeStops.length;b.classList.toggle("show",routeStops.length>0)}
+function syncRouteUI(id){
+ $$("[data-route]").forEach(el=>{const pid=+el.dataset.route;if(id!=null&&pid!==id)return;
+  const on=routeStops.includes(pid);el.classList.toggle("on",on);el.setAttribute("aria-pressed",on);
+  el.setAttribute("aria-label",on?"הסרה מהסיבוב":"הוספה לסיבוב");el.textContent=on?"✓ בסיבוב":"🧭 לסיבוב"});
+ const rb=$("#routeBtn");if(rb){const m=(location.hash.match(/place=(\d+)/)||[])[1];
+  if(m&&(id==null||+m===id)){const on=routeStops.includes(+m);rb.textContent=on?"✓ בסיבוב":"🧭 הוספה לסיבוב"}}
+ renderRouteBadge();
+}
+function toggleRoute(id){
+ if(routeReplaceIdx!=null){
+  if(routeStops.includes(id)){toast("העסק כבר בסיבוב — בחרו עסק אחר להחלפה");return}
+  routeStops[routeReplaceIdx]=id;routeReplaceIdx=null;saveRoute();syncRouteUI();drawRouteLine();
+  toast("התחנה הוחלפה בסיבוב 🧭");setView("route");return}
+ if(routeStops.includes(id)){routeStops=routeStops.filter(x=>x!==id);toast("הוסר מהסיבוב · נשארו "+routeStops.length+" תחנות")}
+ else{
+  if(routeStops.length>=10){toast("אפשר עד 10 תחנות בסיבוב — הסירו או החליפו תחנה");return}
+  routeStops.push(id);toast("נוסף לסיבוב 🧭 · "+routeStops.length+" מתוך 10 תחנות")}
+ saveRoute();syncRouteUI(id);drawRouteLine();
+ if(view==="route")renderRoute();
+}
+function clearRoute(){routeStops=[];routeReplaceIdx=null;routeState.start="";routeState.end="";saveRoute();syncRouteUI();drawRouteLine();if(view==="route")renderRoute();toast("הסיבוב נוקה")}
+function moveStop(i,d){const j=i+d;if(j<0||j>=routeStops.length)return;
+ [routeStops[i],routeStops[j]]=[routeStops[j],routeStops[i]];saveRoute();drawRouteLine();renderRoute()}
+function removeStop(i){const id=routeStops[i];routeStops.splice(i,1);saveRoute();syncRouteUI(id);drawRouteLine();renderRoute()}
+function fmtAir(km){if(settings.units==="mi"){const mi=km*0.621371;return "כ-"+(mi<0.1?Math.round(km*3280.84)+" רגל":mi.toFixed(mi<10?1:0)+" מייל")}
+ return "כ-"+(km<1?Math.round(km*1000)+" מ׳":km.toFixed(km<10?1:0)+" ק״מ")}
+function routeNavLink(p){
+ const q=encodeURIComponent(p.name+" "+cleanAddress(p));
+ if(routeState.mode==="walk")return{href:"https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+(p.geo_accuracy==="exact"?p.lat+","+p.lng:q),label:"🚶 ניווט הליכה"};
+ return{href:p.geo_accuracy==="exact"?`https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`:`https://waze.com/ul?q=${q}&navigate=yes`,label:"🚗 ניווט ב-Waze"+(geoInfo(p).k==="approx"?" (לפי כתובת)":"")};
+}
+/* Multi-stop navigation links: Google Maps directions supports ordered
+   waypoints for both driving and walking. Waze deep links support a single
+   destination only, so its link goes to the first navigable stop and says so.
+   Stops without usable address/coordinates (online/missing) are excluded
+   from the links and named explicitly — never silently dropped. */
+function routeStopQuery(p){return p.geo_accuracy==="exact"?p.lat+","+p.lng:(p.name+" "+cleanAddress(p)).replace(/[\s,]+$/,"")}
+function routeAllNavLinks(stops){
+ const nav=stops.filter(canNavigate),excluded=stops.filter(p=>!canNavigate(p));
+ if(!nav.length)return{car:null,walk:null,waze:null,nav,excluded};
+ const fromMe=routeState.start==="me"&&userPos;
+ const origin=fromMe?userPos.lat+","+userPos.lng:routeStopQuery(nav[0]);
+ const rest=fromMe?nav:nav.slice(1);
+ const dest=routeStopQuery(rest.length?rest[rest.length-1]:nav[0]);
+ const way=rest.slice(0,-1).map(routeStopQuery);
+ const g=mode=>"https://www.google.com/maps/dir/?api=1&travelmode="+mode
+  +"&origin="+encodeURIComponent(origin)+"&destination="+encodeURIComponent(dest)
+  +(way.length?"&waypoints="+way.map(encodeURIComponent).join("%7C"):"");
+ const first=nav[0];
+ const waze=first.geo_accuracy==="exact"
+  ?"https://waze.com/ul?ll="+first.lat+","+first.lng+"&navigate=yes"
+  :"https://waze.com/ul?q="+encodeURIComponent(routeStopQuery(first))+"&navigate=yes";
+ return{car:g("driving"),walk:g("walking"),waze,nav,excluded};
+}
+function optimizeRoute(){
+ const stops=routeStops.map(id=>byId.get(id)).filter(Boolean);
+ const mappable=stops.filter(hasMapPin),rest=stops.filter(p=>!hasMapPin(p));
+ if(mappable.length<2){toast("צריך לפחות 2 תחנות עם מיקום במפה כדי לבנות סדר");return}
+ const startMe=routeState.start==="me";
+ if(startMe&&!userPos){toast("בחרתם להתחיל מהמיקום שלי — אשרו מיקום ולחצו שוב על בניית המסלול");locate(false);return}
+ const fixedStart=!startMe&&routeState.start?mappable.find(p=>p.id===+routeState.start):null;
+ const fixedEnd=routeState.end?mappable.find(p=>p.id===+routeState.end):null;
+ if(fixedStart&&fixedEnd&&fixedStart.id===fixedEnd.id){toast("נקודת ההתחלה והסיום זהות — בחרו סיום אחר");return}
+ let pool=mappable.filter(p=>p!==fixedStart&&p!==fixedEnd);
+ const order=fixedStart?[fixedStart]:[];
+ let cur=startMe?userPos:(fixedStart||null);
+ if(!cur){cur=pool.shift();order.push(cur)}
+ while(pool.length){
+  let bi=0,bd=Infinity;
+  pool.forEach((p,i)=>{const d=distKm(cur,p);if(d<bd){bd=d;bi=i}});
+  cur=pool.splice(bi,1)[0];order.push(cur);
+ }
+ if(fixedEnd)order.push(fixedEnd);
+ /* 2-opt on air distance, endpoints respected */
+ const cost=a=>{let t=startMe?distKm(userPos,a[0]):0;for(let i=1;i<a.length;i++)t+=distKm(a[i-1],a[i]);return t};
+ let improved=true,guard=0;
+ while(improved&&guard++<60){improved=false;
+  for(let i=fixedStart?1:0;i<order.length-1;i++)for(let j=i+1;j<(fixedEnd?order.length-1:order.length);j++){
+   const cand=[...order.slice(0,i),...order.slice(i,j+1).reverse(),...order.slice(j+1)];
+   if(cost(cand)<cost(order)-1e-9){order.splice(0,order.length,...cand);improved=true}}}
+ routeStops=[...order.map(p=>p.id),...rest.map(p=>p.id)];
+ saveRoute();syncRouteUI();drawRouteLine();renderRoute();
+ toast("הסדר עודכן לפי מרחק אווירי משוער 🧭"+(rest.length?" · "+rest.length+" תחנות בלי מיקום נשארו בסוף":""));
+}
+function drawRouteLine(){
+ if(routeLayer){try{map.removeLayer(routeLayer)}catch(e){}routeLayer=null}
+ const pts=routeStops.map(id=>byId.get(id)).filter(p=>p&&hasMapPin(p));
+ if(pts.length<2)return;
+ routeLayer=L.layerGroup();
+ L.polyline(pts.map(p=>[p.lat,p.lng]),{color:"#7C3AED",weight:4,opacity:.85,dashArray:"8 7"}).addTo(routeLayer);
+ pts.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:'<div class="route-num-icon">'+(i+1)+"</div>",iconSize:[28,28],iconAnchor:[14,14]}),interactive:true})
+  .bindTooltip(esc(disp(p.name)),{direction:"top"}).addTo(routeLayer));
+ routeLayer.addTo(map);
+}
+function showRouteOnMap(){
+ const pts=routeStops.map(id=>byId.get(id)).filter(p=>p&&hasMapPin(p));
+ if(!pts.length){toast("אין תחנות עם מיקום במפה");return}
+ setView("map");drawRouteLine();
+ setTimeout(()=>flyBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])).pad(.15)),80);
+}
+function renderRoute(){
+ const box=$("#routeContent");if(!box)return;
+ const stops=routeStops.map(id=>byId.get(id)).filter(Boolean);
+ if(!stops.length){
+  box.innerHTML=`<div class="empty">עדיין אין תחנות בסיבוב 🧭<br>הוסיפו עסקים עם כפתור ״🧭 לסיבוב״ ברשימה או ״הוספה לסיבוב״ בכרטיס העסק — עד 10 תחנות, בלי כפילויות.<br><br><button class="action primary" id="routeGoSearch" style="padding:12px 22px">לחיפוש עסקים</button></div>`;
+  $("#routeGoSearch").onclick=()=>setView("map");return}
+ const mappable=stops.filter(hasMapPin);
+ let totalAir=0,legs=0;
+ for(let i=1;i<stops.length;i++)if(hasMapPin(stops[i-1])&&hasMapPin(stops[i])){totalAir+=distKm(stops[i-1],stops[i]);legs++}
+ const startOpts=`<option value="">התחנה הראשונה ברשימה</option><option value="me">המיקום שלי (דורש אישור מיקום)</option>`
+  +stops.map(p=>`<option value="${p.id}">${esc(disp(p.name))}</option>`).join("");
+ const endOpts=`<option value="">התחנה האחרונה ברשימה</option>`
+  +stops.map(p=>`<option value="${p.id}">${esc(disp(p.name))}</option>`).join("");
+ box.innerHTML=`
+  <div class="route-note"><b>${stops.length} מתוך 10 תחנות</b> · ${mappable.length} עם מיקום במפה${stops.length-mappable.length?" · "+(stops.length-mappable.length)+" בלי מיקום (אונליין/חסר)":""}
+  ${legs?`<br>סך מרחק אווירי בין התחנות לפי הסדר הנוכחי: <b>${fmtAir(totalAir)}</b> — מרחק אווירי משוער בלבד, <b>לא</b> מרחק כביש ולא זמן נסיעה.`:""}
+  <br>הסדר המוצע מחושב במכשיר לפי מרחק אווירי. מיקומים מקורבים (77% מהמאגר) עלולים להזיז את הסדר בפועל — הכתובת הכתובה קובעת לניווט.</div>
+  <div class="route-ctl">
+   <div><label for="routeStart">נקודת התחלה</label><select id="routeStart">${startOpts}</select></div>
+   <div><label for="routeEnd">נקודת סיום</label><select id="routeEnd">${endOpts}</select></div>
+  </div>
+  <label style="display:block;font-weight:800;margin:0 0 2px">אמצעי תחבורה (העדפה לקישורי הניווט)</label>
+  <div class="seg" id="routeMode" role="group" aria-label="אמצעי תחבורה" style="grid-template-columns:1fr 1fr">
+   <button data-mode="car" aria-pressed="${routeState.mode==="car"}">🚗 רכב</button>
+   <button data-mode="walk" aria-pressed="${routeState.mode==="walk"}">🚶 הליכה</button>
+  </div>
+  ${(()=>{const L=routeAllNavLinks(stops);if(!L.car)return `<div class="route-note">⚠️ אין תחנות עם כתובת או מיקום שמיש לניווט — לא נוצר קישור ניווט.</div>`;
+   return `<div class="small-actions" role="group" aria-label="ניווט לכל התחנות">
+   <a class="route-nav-all" target="_blank" rel="noopener" href="${esc(L.car)}">🚗 ניווט רכב לכל התחנות (${L.nav.length})</a>
+   <a class="route-nav-all" target="_blank" rel="noopener" href="${esc(L.walk)}">🚶 ניווט הליכה לכל התחנות (${L.nav.length})</a>
+   <a class="route-nav-all" target="_blank" rel="noopener" href="${esc(L.waze)}">Waze לתחנה הראשונה בלבד</a>
+  </div>
+  <div class="meta" style="margin-top:6px">קישורי Google Maps כוללים את כל ${L.nav.length} התחנות הניתנות לניווט בסדר הביקור שנבחר (סדר משוער לפי מרחק אווירי). Waze תומך ביעד אחד בקישור, לכן הוא מוביל לתחנה הראשונה בלבד.${L.excluded.length?` ⚠️ לא נכללו בקישורי הניווט (אין כתובת/מיקום שמיש): ${L.excluded.map(x=>esc(disp(x.name))).join(", ")}.`:""}</div>`})()}
+  <div class="small-actions">
+   <button id="routeBuild">🧭 בנה לי מסלול</button>
+   <button id="routeShowMap">🗺️ הצגה על המפה</button>
+   <button id="routeCopy">📋 העתקת רשימת הסיבוב</button>
+   <button id="routeClear">נקה מסלול</button>
+  </div>
+  <h3 class="sec">התחנות לפי סדר הביקור</h3>
+  ${stops.map((p,i)=>{
+   const next=stops[i+1];
+   const leg=next&&hasMapPin(p)&&hasMapPin(next)?`<div class="route-leg">↓ ${fmtAir(distKm(p,next))} אווירי (משוער, לא מרחק כביש)</div>`:"";
+   const warn=isOnline(p)?"חנות אונליין — אין כתובת סניף, לא תופיע בקו על המפה"
+    :!hasMapPin(p)?"אין מיקום במפה — לא תופיע בקו ולא בסדר האוטומטי"
+    :geoInfo(p).k==="approx"?"מיקום מקורב — הניווט לפי הכתובת הכתובה":"";
+   const nav=canNavigate(p)?routeNavLink(p):null;
+   return `<div class="route-stop"><span class="route-num">${i+1}</span><span class="grow">
+    <h3><bdi>${de(p.name)}</bdi></h3>
+    <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:"כתובת לא ידועה"}${p.city?" · "+de(p.city):""}</div>
+    <span class="tags">${cardTags(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}</span>
+    ${warn?`<div class="meta" style="margin-top:4px">⚠️ ${warn}</div>`:""}
+    <div class="route-actions">
+     <button data-rup="${i}" ${i===0?"disabled":""} aria-label="הזזת תחנה למעלה">↑ למעלה</button>
+     <button data-rdown="${i}" ${i===stops.length-1?"disabled":""} aria-label="הזזת תחנה למטה">↓ למטה</button>
+     <button data-ropen="${p.id}">פתיחת עסק</button>
+     ${nav?`<a target="_blank" rel="noopener" href="${esc(nav.href)}">${nav.label}</a>`:""}
+     <button data-rreplace="${i}">החלפה</button>
+     <button data-rremove="${i}">הסרה</button>
+    </div></span></div>${leg}`}).join("")}`;
+ $("#routeStart").value=routeState.start;$("#routeEnd").value=routeState.end;
+ $("#routeStart").onchange=e=>{routeState.start=e.target.value;saveRoute()};
+ $("#routeEnd").onchange=e=>{routeState.end=e.target.value;saveRoute()};
+ $$("#routeMode button").forEach(b=>b.onclick=()=>{routeState.mode=b.dataset.mode;saveRoute();renderRoute()});
+ $("#routeBuild").onclick=optimizeRoute;
+ $("#routeShowMap").onclick=showRouteOnMap;
+ $("#routeClear").onclick=clearRoute;
+ $("#routeCopy").onclick=()=>{
+  const lines=stops.map((p,i)=>(i+1)+". "+disp(p.name)+(isOnline(p)?" — אונליין":cleanAddress(p)?" — "+disp(cleanAddress(p)):""));
+  shareText("סיבוב הקניות שלי","סיבוב הקניות שלי במפת חבר ("+stops.length+" תחנות, סדר משוער לפי מרחק אווירי):\n"+lines.join("\n"),location.origin+location.pathname)};
+ $$("#routeContent [data-rup]").forEach(b=>b.onclick=()=>moveStop(+b.dataset.rup,-1));
+ $$("#routeContent [data-rdown]").forEach(b=>b.onclick=()=>moveStop(+b.dataset.rdown,1));
+ $$("#routeContent [data-rremove]").forEach(b=>b.onclick=()=>removeStop(+b.dataset.rremove));
+ $$("#routeContent [data-ropen]").forEach(b=>b.onclick=()=>openPlace(+b.dataset.ropen));
+ $$("#routeContent [data-rreplace]").forEach(b=>b.onclick=()=>{
+  routeReplaceIdx=+b.dataset.rreplace;setView("map");
+  toast("בחרו עסק מהרשימה או מהמפה ולחצו ״🧭 לסיבוב״ כדי להחליף את תחנה "+(routeReplaceIdx+1))});
+}
 
 let compareReplace=null;
 function saveCompare(){localStorage.setItem("hever-compare",JSON.stringify([...compareSet]))}
@@ -1822,7 +2054,7 @@ function handleEscape(){if($("#acList").classList.contains("show")){hideAC();ret
  if($("#placeBg").classList.contains("show")){closePlace();return true}
  if($("#privacyPanel").classList.contains("show")){$("#privacyPanel").classList.remove("show");document.body.classList.remove("panel-open");return true}
  if($("#aboutPanel").classList.contains("show")){$("#aboutPanel").classList.remove("show");document.body.classList.remove("panel-open");return true}
- if(view==="discover"||view==="mine"){setView("map");return true}return false}
+ if(view==="discover"||view==="mine"||view==="route"){setView("map");return true}return false}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&handleEscape())e.preventDefault()});
 /* ===== settings panel ===== */
 function syncSettingsUI(){
@@ -2021,6 +2253,7 @@ async function init(){
  byId=new Map(places.map(p=>[p.id,p]));for(const p of places){const hay=normQ([p.name,p.chain,p.branch,p.city,p.address,cleanAddress(p),displayPhone(p),p.category,p.fulfillment==="online"?"אונליין online":"",p.card==="yellow"?"חבר של קבע צהוב":p.card==="both"?"שני הכרטיסים":"חבר טעמים כחול",...(p.cuisines||[]),...(p.options||[])].join(" "));searchIndex.set(p.id,hay);searchTokens.set(p.id,[...new Set(hay.split(/\s+/).filter(Boolean))]);p._nn=normQ(p.name);p._nc=normQ(p.chain||"");p._nci=normQ(p.city||"");p._ncat=normQ(p.category||"");p._cats=p.category.split("|").map(x=>x.trim())}
  localStorage.setItem("hever-visits",String(+(localStorage.getItem("hever-visits")||0)+1));
  compareSet=new Set([...compareSet].filter(id=>byId.has(id)).slice(0,3));renderCompareBar();
+ routeStops=routeStops.filter(id=>byId.has(id)).slice(0,10);routeState.ids=routeStops;saveRoute();renderRouteBadge();drawRouteLine();
  const cities=[...new Set(places.map(p=>p.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
  const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(s=>s.trim())))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"he"));
  const cuis=[...new Set(places.flatMap(p=>p.cuisines||[]))].sort((a,b)=>a.localeCompare(b,"he"));
@@ -2051,7 +2284,7 @@ $("#chips").appendChild(_mt);
 $("#clearSearch").onclick=e=>{e.preventDefault();$("#search").value="";nlOff=new Set();nlState=null;hideAC();applyFilters();$("#search").focus()};
 document.addEventListener("keydown",e=>{
  const tag=(e.target.tagName||"").toLowerCase(),typing=tag==="input"||tag==="select"||tag==="textarea";
- if((e.key==="/"&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){e.preventDefault();setView(view==="discover"||view==="mine"?"map":view);$("#search").focus();$("#search").select()}
+ if((e.key==="/"&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){e.preventDefault();setView(view==="discover"||view==="mine"||view==="route"?"map":view);$("#search").focus();$("#search").select()}
 });
 setMapLayer(settings.mapLayer||"regular");
 init();
