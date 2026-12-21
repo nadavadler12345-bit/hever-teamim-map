@@ -279,6 +279,57 @@ html[data-theme="dark"] .ac-list button[aria-selected="true"]{background:#1E3A5F
 @media(min-width:1100px){.legend{left:452px;bottom:24px}.layer-btn{left:452px;bottom:150px}.layer-menu{left:452px;bottom:200px}.locate{bottom:96px}}
 @media(max-width:480px){.legend{font-size:11.5px;padding:7px 9px;bottom:calc(188px + env(safe-area-inset-bottom))}.layer-btn{bottom:calc(292px + env(safe-area-inset-bottom))}.layer-menu{bottom:calc(342px + env(safe-area-inset-bottom))}}
 @media(max-height:500px){.legend{display:none}.sheet{height:120px}.sheet.open{height:70dvh}}
+
+/* ===== v6 UX fix: map first — compact chrome, legend folded, one chip row ===== */
+.brand{padding:7px 11px;border-radius:16px;gap:8px}
+.logo{width:32px;height:32px;border-radius:10px}
+.brand h1{font-size:15.5px;white-space:nowrap}
+.brand p{font-size:11.5px;margin:0;white-space:nowrap}
+.icon-btn{width:38px;height:38px;min-height:38px;border-radius:11px;font-size:17px}
+.searchrow{margin-top:6px}
+.search{min-height:44px;border-radius:14px;padding:0 12px}
+.filter-btn{min-height:44px;border-radius:14px;padding:0 14px}
+.cardseg{margin-top:6px;padding:3px;border-radius:14px}
+.cardseg button{padding:7px 2px;font-size:12.5px;border-radius:10px}
+.chips,.toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 2px 0;-webkit-overflow-scrolling:touch}
+.chip,.tool{flex:0 0 auto;white-space:nowrap;min-height:36px;padding:6px 12px;font-size:12.5px}
+.cluster-pin{font-size:12px;border-width:2px;box-shadow:0 2px 8px rgba(16,35,63,.3)}
+.legend{display:none}
+.legend.show{display:block}
+.legend-btn{position:fixed;z-index:1000;left:12px;bottom:calc(248px + env(safe-area-inset-bottom));min-height:38px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);font-weight:750;font-size:13px;color:var(--ink)}
+.layer-btn{left:12px;bottom:calc(200px + env(safe-area-inset-bottom));min-height:38px;padding:0 13px;font-size:13px}
+.layer-menu{left:12px;bottom:calc(244px + env(safe-area-inset-bottom))}
+.locate{left:12px;bottom:calc(146px + env(safe-area-inset-bottom));width:44px;height:44px;font-size:20px}
+.legend{left:12px;bottom:calc(292px + env(safe-area-inset-bottom))}
+.search-area{bottom:calc(146px + env(safe-area-inset-bottom));padding:8px 15px;font-size:13.5px}
+.sheet{height:134px;transition:height .2s ease}
+.sheet.open{height:min(58dvh,520px)}
+.handle{padding:7px 0 2px}
+.sheet-head{padding:0 16px 6px}
+.bottomnav{padding:5px;border-radius:19px}
+.bottomnav button{padding:5px 2px 4px;font-size:11px;min-height:44px}
+.bottomnav button .ic{font-size:19px}
+@media(max-width:1099px){
+ .topbar{top:calc(env(safe-area-inset-top) + 8px);right:10px;left:10px;width:auto}
+ .brand,.bottomnav{backdrop-filter:none}
+ .brand{background:rgba(255,255,255,.98)}
+ html[data-theme="dark"] .brand{background:rgba(17,28,46,.98)}
+ .toolbar{display:none}
+ .toolbar.show{display:flex}
+}
+@media(max-width:700px){#stats{display:none}}
+@media(min-width:1100px){
+ .sheet{height:calc(100dvh - 272px)}
+ .sheet.open,.sheet.full{height:calc(100dvh - 272px)}
+ .legend-btn{left:452px;bottom:196px}
+ .legend{left:452px;bottom:240px}
+ .layer-btn{left:452px;bottom:148px}
+ .layer-menu{left:452px;bottom:192px}
+ .locate{left:452px;bottom:96px}
+ .search-area{bottom:24px}
+ #moreToolsBtn{display:none}
+}
+@media(max-height:500px){.legend-btn{display:none}.sheet{height:104px}}
 </style>
 </head>
 <body>
@@ -321,6 +372,7 @@ html[data-theme="dark"] .ac-list button[aria-selected="true"]{background:#1E3A5F
  <button data-layer="terrain" role="menuitemradio">מפת שטח</button>
  <button data-layer="satellite" role="menuitemradio">לוויין</button>
 </div>
+<button class="legend-btn" id="legendBtn" aria-expanded="false" aria-controls="mapLegend">מקרא</button>
 <div class="legend" id="mapLegend" aria-label="מקרא מפה"><b>מקרא</b>
  <span class="dot b"></span>חבר טעמים<br><span class="dot y"></span>חבר של קבע<br><span class="dot p"></span>שני הכרטיסים<br><span class="approx"></span>מיקום מקורב</div>
 <div id="resultsLive" class="sr-only" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
@@ -442,7 +494,7 @@ const CAT_STYLE=[
  [/בריאות|משק/,"🥗","#e7f7ee"],[/מסעדה/,"🍽️","#eaf2ff"]];
 const catStyle=c=>{for(const[r,i,b]of CAT_STYLE)if(r.test(c))return[i,b];return["📍","#eef2f7"]};
 const catColor=c=>{const s=catStyle(c)[1];return{"#f3e8ff":"#9333ea","#fff1e0":"#d97706","#ffe7f1":"#db2777","#fff4d6":"#ca8a04","#ffe9e9":"#dc2626","#e9f7ee":"#059669","#e6f9f0":"#0d9488","#ffeee0":"#ea580c","#e8eefc":"#4f46e5","#e7f7ee":"#16a34a","#eaf2ff":"#0b5fff"}[s]||"#64748b"};
-let places=[],byId=new Map(),cityList=[],cuisineList=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=60,view="map";
+let places=[],byId=new Map(),cityList=[],cuisineList=[],chainList=[],catList=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=60,view="map";
 const lsJSON=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 let favorites=new Set(lsJSON("hever-favorites",[]));
 let compareSet=new Set(lsJSON("hever-compare",[]));
@@ -452,9 +504,11 @@ let clusterMode=false,areaOnly=false,searchIndex=new Map(),acItems=[];
 const REPO="https://github.com/nadavadler12345-bit/hever-teamim-map";
 const UPDATED="19.12.2026";
 let reports=lsJSON("hever-reports",[]);
-const settings=Object.assign({theme:localStorage.getItem("hever-theme")||"system",defaultView:"map",cluster:true,mapLayer:"regular",units:"km",reduceMotion:matchMedia("(prefers-reduced-motion: reduce)").matches},
+const settings=Object.assign({theme:localStorage.getItem("hever-theme")||"system",defaultView:"map",cluster:false,mapLayer:"regular",units:"km",reduceMotion:matchMedia("(prefers-reduced-motion: reduce)").matches},
  lsJSON("hever-settings",{}));
 if(!["light","dark","system"].includes(settings.theme))settings.theme="system";
+/* UX v6: clustering reset to OFF once for everyone (huge purple balls hid the map) */
+if(!localStorage.getItem("hever-ux-v6")){settings.cluster=false;localStorage.setItem("hever-ux-v6","1");try{localStorage.setItem("hever-settings",JSON.stringify(settings))}catch(e){}}
 function saveSettings(){localStorage.setItem("hever-settings",JSON.stringify(settings));localStorage.setItem("hever-theme",settings.theme)}
 const map=L.map("map",{zoomControl:false,renderer:L.canvas({padding:.4})}).setView([31.9,34.95],8);
 L.control.zoom({position:"topleft"}).addTo(map);
@@ -490,26 +544,25 @@ function saveFavs(){localStorage.setItem("hever-favorites",JSON.stringify([...fa
 function normQ(s){return String(s||"").toLowerCase().trim().replace(/[\u05B0-\u05BD\u05BF-\u05C7]/g,"").replace(/["'׳״.,;:!?()\[\]{}]/g,"").replace(/[-_/]/g," ").replace(/\s+/g," ")}
 function fuzzyHit(hay,q){q=normQ(q);if(hay.includes(q))return true;const syn={"נעליים":"הנעלה","איטלקי":"איטלקית","פיצה":"פיצרייה"};for(const k in syn)if(q.includes(k)&&hay.includes(syn[k]))return true;return q.split(/\s+/).every(w=>w.length<3||hay.includes(w)||hay.split(/\s+/).some(h=>h.length>3&&lev(h,w)<=1))}
 function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;let d=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++}else{d++;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}if(d>1)return d}return d+Math.abs(a.length-b.length)}
+let F={q:"",city:"",cat:"",cui:"",kos:"",opt:"",rad:""};
+function readFilters(){F={q:$("#search").value.trim().toLowerCase(),city:$("#fCity").value,cat:$("#fCategory").value,cui:$("#fCuisine").value,kos:$("#fKosher").value,opt:$("#fOption").value,rad:$("#fRadius").value}}
 function matches(p){
  if(cardFilter!=="all"&&p.card!==cardFilter&&p.card!=="both")return false;
  if(activeChip==="both"&&p.card!=="both")return false;
  if(activeChip==="online"&&p.fulfillment!=="online")return false;
- const q=$("#search").value.trim().toLowerCase();
- if(q&&!fuzzyHit(searchIndex.get(p.id)||"",q))return false;
+ if(F.q&&!fuzzyHit(searchIndex.get(p.id)||"",F.q))return false;
  if(activeChip==="kosher"&&p.kosher!==true)return false;
  if(activeChip==="nonkosher"&&p.kosher!==false)return false;
  if(activeChip==="delivery"&&!p.options.includes("משלוחים"))return false;
  if(activeChip==="pickup"&&!p.options.includes("איסוף עצמי"))return false;
  if(activeChip==="dine"&&!p.options.includes("ישיבה במסעדה"))return false;
  if(activeChip==="favorites"&&!favorites.has(p.id))return false;
- const city=$("#fCity").value,cat=$("#fCategory").value,cui=$("#fCuisine").value,kos=$("#fKosher").value,opt=$("#fOption").value;
- if(city&&p.city!==city)return false;
- if(cat&&!p.category.split("|").map(s=>s.trim()).includes(cat))return false;
- if(cui&&!(p.cuisines||[]).includes(cui))return false;
- if(kos!==""&&p.kosher!==(kos==="1"))return false;
- if(opt&&!p.options.includes(opt))return false;
- const rad=$("#fRadius").value;
- if(rad&&userPos&&distKm(userPos,p)>+rad)return false;
+ if(F.city&&p.city!==F.city)return false;
+ if(F.cat&&!p.category.split("|").map(s=>s.trim()).includes(F.cat))return false;
+ if(F.cui&&!(p.cuisines||[]).includes(F.cui))return false;
+ if(F.kos!==""&&p.kosher!==(F.kos==="1"))return false;
+ if(F.opt&&!p.options.includes(F.opt))return false;
+ if(F.rad&&userPos&&distKm(userPos,p)>+F.rad)return false;
  return true;
 }
 function markerFor(p){
@@ -520,7 +573,7 @@ function markerFor(p){
 }
 const clusterLayer=L.layerGroup();
 function renderMarkers(){
- const z=map.getZoom(),r=z>=15?8:z>=13?6.5:z>=11?5:4;
+ const z=map.getZoom(),r=z>=15?7:z>=13?5.5:z>=11?4.5:3.5;
  if(clusterMode&&z<13){
   markerLayer.clearLayers();yellowLayer.clearLayers();clusterLayer.clearLayers();
   if(!map.hasLayer(clusterLayer))clusterLayer.addTo(map);
@@ -530,7 +583,7 @@ function renderMarkers(){
   for(const g of groups.values()){
    if(g.length===1){markerFor(g[0]).setRadius(r).addTo(clusterLayer);continue}
    const la=g.reduce((a,p)=>a+p.lat,0)/g.length,lo=g.reduce((a,p)=>a+p.lng,0)/g.length;
-   const size=g.length>99?52:g.length>29?46:40;
+   const size=g.length>99?38:g.length>29?34:30;
    const nb=g.filter(p=>p.card!=="yellow").length,ny=g.filter(p=>p.card!=="blue").length;
    const cls=nb&&ny?"mixed":ny?"yellow":"";
    L.marker([la,lo],{keyboard:true,title:g.length+" בתי עסק — לחצו להגדלה",icon:L.divIcon({className:"",html:`<div class="cluster-pin ${cls}" style="width:${size}px;height:${size}px" role="button" aria-label="${g.length} בתי עסק, לחצו להגדלה">${g.length}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]})})
@@ -539,15 +592,16 @@ function renderMarkers(){
   return;
  }
  if(map.hasLayer(clusterLayer)){clusterLayer.clearLayers();map.removeLayer(clusterLayer)}
- const want=new Set(filtered.map(p=>p.id)),bounds=map.getBounds().pad(.25);
+ const want=new Set(filtered.map(p=>p.id)),bounds=map.getBounds().pad(.25);let labelBudget=70;
  markerLayer.eachLayer(m=>{if(!want.has(m._pid))markerLayer.removeLayer(m)});
  yellowLayer.eachLayer(m=>{if(!want.has(m._pid))yellowLayer.removeLayer(m)});
  for(const p of filtered){if(p.geo_accuracy==="online"||p.geo_accuracy==="missing")continue;
   if(!bounds.contains([p.lat,p.lng])){const old=markers.get(p.id);if(old){markerLayer.removeLayer(old);yellowLayer.removeLayer(old)}continue}
-  const m=markerFor(p);m._pid=p.id;m.setRadius(p.card==="yellow"?r+1:r);
+  const m=markerFor(p);m._pid=p.id;const rr=p.card==="yellow"?r+.5:r;
+  if(m._r!==rr){m._r=rr;m.setRadius(rr)}
   const layer=p.card==="yellow"?yellowLayer:markerLayer;
   if(!layer.hasLayer(m))m.addTo(layer);
-  if(z>=15&&bounds.contains([p.lat,p.lng])){if(!m.getTooltip())m.bindTooltip(esc(p.name),{permanent:true,direction:"top",offset:[0,-8],className:"place-label"})}
+  if(z>=16&&labelBudget>0){labelBudget--;if(!m.getTooltip())m.bindTooltip(esc(p.name),{permanent:true,direction:"top",offset:[0,-8],className:"place-label"})}
   else if(m.getTooltip())m.unbindTooltip();
  }
 }
@@ -588,8 +642,7 @@ function renderList(){
  $("#listTitle").textContent=view==="list"?"כל התוצאות":"מקומות באזור";
  $("#listCount").textContent=list.length.toLocaleString("he-IL")+" מקומות";
  const shown=list.slice(0,listLimit);
- $("#list").innerHTML=(view==="map"&&!$("#search").value.trim()?`<div class="intro">כל בתי העסק שמכבדים את חבר טעמים וחבר של קבע, על מפה אחת. בחרו כרטיס למעלה, חפשו, או לחצו על נקודה במפה.</div>`:"")
-  +(shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<div class="sentinel" id="listSentinel"></div><button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
+ $("#list").innerHTML=(shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<div class="sentinel" id="listSentinel"></div><button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
   :`<div class="empty">לא נמצאו מקומות שמתאימים לחיפוש 😕<br>נסו לנקות מסננים, להרחיב את אזור החיפוש או להתרחק במפה.<br><br><button class="action primary" id="emptyClear" style="padding:12px 22px">ניקוי כל המסננים</button></div>`);
  const ec=$("#emptyClear");if(ec)ec.onclick=()=>$("#clearFilters").click();
  bindCards($("#list"));
@@ -608,7 +661,7 @@ function renderActiveChips(){
  box.querySelectorAll("[data-achip]").forEach(b=>b.onclick=()=>{items[+b.dataset.achip][1]();applyFilters()});
 }
 function applyFilters(announce){
- filtered=places.filter(matches);listLimit=60;renderActiveChips();
+ readFilters();filtered=places.filter(matches);listLimit=60;renderActiveChips();
  renderMarkers();renderList();
  $("#filterCount").textContent=filtered.length.toLocaleString("he-IL")+" תוצאות מתאימות";const _rl=$("#resultsLive");if(_rl)_rl.textContent=filtered.length.toLocaleString("he-IL")+" תוצאות";
  if(announce)toast(filtered.length.toLocaleString("he-IL")+" מקומות נמצאו");
@@ -900,8 +953,8 @@ $("#search").addEventListener("input",()=>{
  }
  if(acItems.length<8)for(const c of cityList){if(c.includes(q)&&!seen.has("c"+c)){seen.add("c"+c);acItems.push({t:c,s:"עיר",city:c});if(acItems.length>=8)break}}
  if(acItems.length<8)for(const c of cuisineList){if(c.includes(q)&&!seen.has("u"+c)){seen.add("u"+c);acItems.push({t:c,s:"סוג מטבח",cuisine:c});if(acItems.length>=8)break}}
- if(acItems.length<8)for(const p of places){const ch=p.chain||"";if(ch&&ch.toLowerCase().includes(q)&&!seen.has("r"+ch)){seen.add("r"+ch);acItems.push({t:ch,s:"רשת",chain:ch});if(acItems.length>=8)break}}
- if(acItems.length<8){const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(x=>x.trim())))];for(const c of cats){if(c.includes(q)&&!seen.has("k"+c)){seen.add("k"+c);acItems.push({t:c,s:"קטגוריה",category:c});if(acItems.length>=8)break}}}
+ if(acItems.length<8)for(const ch of chainList){if(ch.toLowerCase().includes(q)&&!seen.has("r"+ch)){seen.add("r"+ch);acItems.push({t:ch,s:"רשת",chain:ch});if(acItems.length>=8)break}}
+ if(acItems.length<8)for(const c of catList){if(c.includes(q)&&!seen.has("k"+c)){seen.add("k"+c);acItems.push({t:c,s:"קטגוריה",category:c});if(acItems.length>=8)break}}
  const box=$("#acList");
  if(!acItems.length){hideAC();return}
  box.innerHTML=acItems.map((a,i)=>`<button role="option" data-ac="${i}"><span>${esc(a.t)}</span><small>${esc(a.s)}</small></button>`).join("");
@@ -926,8 +979,7 @@ $("#applyFilters").onclick=()=>{$("#filterBg").classList.remove("show");applyFil
 $("#clearFilters").onclick=()=>{["fCity","fCategory","fCuisine","fKosher","fOption","fRadius"].forEach(id=>$("#"+id).value="");$("#search").value="";activeChip="all";areaOnly=false;$("#areaBtn").setAttribute("aria-pressed","false");$$("#chips .chip").forEach(c=>c.classList.toggle("active",c.dataset.chip==="all"));applyFilters()};
 ["fCity","fCategory","fCuisine","fKosher","fOption","fRadius"].forEach(id=>$("#"+id).addEventListener("change",()=>{
  if(id==="fRadius"&&$("#fRadius").value&&!userPos){toast("מאתר מיקום לסינון מרחק…");locate(false)}
- const keep={city:$("#fCity").value,cat:$("#fCategory").value,cui:$("#fCuisine").value,kos:$("#fKosher").value,opt:$("#fOption").value};
- const n=places.filter(matches).length;
+ readFilters();const n=places.filter(matches).length;
  $("#filterCount").textContent=n.toLocaleString("he-IL")+" תוצאות מתאימות";
 }));
 $$(".bottomnav button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -981,7 +1033,7 @@ async function init(){
  $("#fCategory").innerHTML='<option value="">כל הקטגוריות</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");
  $("#fCuisine").innerHTML='<option value="">כל המטבחים</option>'+cuis.map(c=>`<option>${esc(c)}</option>`).join("");
  $("#stats").textContent=`טעמים ${places.filter(p=>p.card!=="yellow").length.toLocaleString("he-IL")} · של קבע ${places.filter(p=>p.card!=="blue").length.toLocaleString("he-IL")} · ${cities.length} ערים`;
- cityList=cities;cuisineList=cuis;syncSettingsUI();syncCardSeg();
+ cityList=cities;cuisineList=cuis;catList=cats;chainList=[...new Set(places.map(p=>p.chain).filter(Boolean))];syncSettingsUI();syncCardSeg();
  applyFilters();
  clearTimeout(_loadTimer);$("#loading").style.display="none";
  if(settings.defaultView==="list"&&!location.hash)setView("list");
@@ -996,6 +1048,11 @@ $$("#layerMenu button").forEach(b=>b.onclick=()=>{setMapLayer(b.dataset.layer);$
 document.addEventListener("click",e=>{if(!e.target.closest("#layerBtn,#layerMenu"))$("#layerMenu").classList.remove("show")});
 $("#setLayer").onchange=e=>setMapLayer(e.target.value);
 $("#favBtn").onclick=()=>setView("mine");
+$("#legendBtn").onclick=e=>{const l=$("#mapLegend"),open=!l.classList.contains("show");l.classList.toggle("show",open);e.currentTarget.setAttribute("aria-expanded",open)};
+document.addEventListener("click",e=>{if(!e.target.closest("#legendBtn,#mapLegend")){$("#mapLegend").classList.remove("show");$("#legendBtn").setAttribute("aria-expanded","false")}});
+const _mt=document.createElement("button");_mt.className="chip";_mt.id="moreToolsBtn";_mt.textContent="עוד כלים";_mt.setAttribute("aria-expanded","false");
+_mt.onclick=()=>{const t=document.querySelector(".toolbar"),open=!t.classList.contains("show");t.classList.toggle("show",open);_mt.classList.toggle("active",open);_mt.setAttribute("aria-expanded",open)};
+$("#chips").appendChild(_mt);
 setMapLayer(settings.mapLayer||"regular");
 init();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
