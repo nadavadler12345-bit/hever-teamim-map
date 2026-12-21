@@ -777,6 +777,14 @@ html[data-theme="dark"] .card .rte.on{color:#fff;background:#7C3AED;border-color
 .way-card .meta{color:var(--muted);font-size:12.5px;line-height:1.5}
 .way-dist{flex:0 0 auto;font-weight:900;color:#0b5fff;background:#eaf2ff;border:1.5px solid #b9d2f7;border-radius:999px;padding:6px 10px;font-size:12.5px;white-space:nowrap}
 html[data-theme="dark"] .way-dist{color:#9cc4ff;background:#17304f;border-color:#2c4a73}
+.way-dist small{display:block;font-weight:700;font-size:11px;margin-top:2px;white-space:normal}
+.way-seg-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:14px 0 8px}
+.way-seg-head b{font-size:15px}.way-seg-head small{color:var(--muted);font-weight:700;white-space:nowrap}
+.way-inherited{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.55;font-weight:650}
+.way-inherited .achip{background:#fff;color:#92400E;border-color:#F59E0B}.way-inherited .achip button{color:#92400E}
+.way-inherited>button{min-height:36px;padding:6px 12px;border-radius:999px;background:#fff;color:#92400E;border:1px solid #F59E0B;font-weight:800}
+html[data-theme="dark"] .way-inherited{background:#2A2110;color:#FCD34D;border-color:#57500F}
+html[data-theme="dark"] .way-inherited .achip,html[data-theme="dark"] .way-inherited>button{background:#1d2c3d;color:#FCD34D}
 </style>
 </head>
 <body>
@@ -2050,7 +2058,7 @@ let wayState=(()=>{const v=lsJSON("hever-way",{});const o=(v&&typeof v==="object
  return{from:ep(o.from),to:ep(o.to),mode:o.mode==="walk"?"walk":"car",
   dev:[1,3,5,10].includes(+o.dev)?+o.dev:3,card:["blue","yellow","all"].includes(o.card)?o.card:"all",
   cat:String(o.cat||""),kosher:o.kosher==="1"?"1":"",sort:o.sort==="near"?"near":"along"}})();
-let wayResults=[],wayLimit=60,wayLayer=null,wayEnds=null;
+let wayResults=[],wayLimit=60,wayLayer=null,wayEnds=null,wayTotalKm=0,waySegShown={},waySegSig="",wayFilterItems=[];
 /* Real routing is opt-in only: geometry lives in memory (never localStorage),
    keyed to the exact endpoints+mode it was fetched for. Default = air line. */
 let wayReal=null,wayConsent=false,wayBusy=false,wayMsg="";
@@ -2080,14 +2088,22 @@ function parseEndpoint(text){
  if(part)return{type:"place",value:String(part.id),label:disp(part.name)+(part.city?" · "+part.city:"")};
  return undefined; /* typed but not recognised */
 }
-/* perpendicular air distance (km) from point to segment a-b + progress 0..1 */
+/* Perpendicular air distance (km) from point to segment a-b, plus the
+   UNCLAMPED position along the route: sKm is cumulative km from the origin
+   along the line and may be negative (before origin) or > totalKm (after
+   destination). Clamping it to 0..1 used to pile every before-origin place
+   at t=0, where the distance tie-break filled page 1 with origin-city
+   places sorted by closeness to the line (QA v39: 246 at t=0, 60/60 TLV).
+   d stays the distance to the segment (corridor membership); sKm is only
+   for ordering/grouping. The two measures are never mixed. */
 function segDistKm(pt,a,b){
  const kx=111.32*Math.cos((a.lat+b.lat)/2*Math.PI/180),ky=110.57;
  const ax=a.lng*kx,ay=a.lat*ky,bx=b.lng*kx,by=b.lat*ky,px=pt.lng*kx,py=pt.lat*ky;
- const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
- const t=len2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/len2)):0;
+ const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy,lenKm=Math.sqrt(len2);
+ const tRaw=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
+ const t=Math.max(0,Math.min(1,tRaw));
  const cx=ax+t*dx,cy=ay+t*dy;
- return{d:Math.hypot(px-cx,py-cy),t};
+ return{d:Math.hypot(px-cx,py-cy),t,tRaw,sKm:tRaw*lenKm,totalKm:lenKm};
 }
 function wayRealKey(){const A=resolveEndpoint(wayState.from),B=resolveEndpoint(wayState.to);
  return(A&&B)?[wayState.mode,A.lat.toFixed(5),A.lng.toFixed(5),B.lat.toFixed(5),B.lng.toFixed(5)].join("|"):null}
@@ -2106,16 +2122,21 @@ function polyDistKm(pt,pts,dev){
  const px=pt.lng*pts._kx,py=pt.lat*pts._ky,xy=pts._xy,C=pts._cell;
  const rad=Math.ceil((dev||10)/C)+1,seen=polyDistKm._seen||(polyDistKm._seen=new Int32Array(100000));
  const stamp=(polyDistKm._stamp=(polyDistKm._stamp||0)+1);
- let bd=1e18,bt=0;
+ let bd=1e18,bt=0,bs=0;
  for(let gx=Math.floor(px/C)-rad;gx<=Math.floor(px/C)+rad;gx++)
  for(let gy=Math.floor(py/C)-rad;gy<=Math.floor(py/C)+rad;gy++){
   const cell=pts._grid.get(gx+","+gy);if(!cell)continue;
   for(const i of cell){if(seen[i]===stamp)continue;seen[i]=stamp;
    const ax=xy[i][0],ay=xy[i][1],dx=xy[i+1][0]-ax,dy=xy[i+1][1]-ay;
-   const len2=dx*dx+dy*dy;let t=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;t=t<0?0:t>1?1:t;
+   const len2=dx*dx+dy*dy;const tRaw=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
+   const t=tRaw<0?0:tRaw>1?1:tRaw;
    const cx=ax+t*dx-px,cy=ay+t*dy-py,d2=cx*cx+cy*cy;
-   if(d2<bd){bd=d2;bt=pts._total?(pts._cum[i]+t*(pts._cum[i+1]-pts._cum[i]))/pts._total:0}}}
- return{d:Math.sqrt(bd),t:bt}}
+   if(d2<bd){bd=d2;const segKm=pts._cum[i+1]-pts._cum[i];
+    /* sKm unclamped: before the first point / after the last stays outside
+       [0,total] instead of piling up at the ends; turns are honoured via
+       the cumulative polyline length. */
+    bs=pts._cum[i]+tRaw*segKm;bt=pts._total?bs/pts._total:0}}}
+ return{d:Math.sqrt(bd),t:bt,sKm:bs,totalKm:pts._total||0}}
 function havKm(a,b){const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
  return 2*R*Math.asin(Math.sqrt(h))}
@@ -2142,21 +2163,61 @@ async function fetchWayReal(){
  fetchWayReal._retried=false;
  wayBusy=false;wayLimit=60;renderWay();
 }
+function wayZone(sKm,totalKm){return sKm<0?"before":sKm>totalKm?"after":"along"}
 function computeWay(){
  const A=resolveEndpoint(wayState.from),B=resolveEndpoint(wayState.to);
- wayEnds=(A&&B)?{A,B}:null;wayResults=[];
+ wayEnds=(A&&B)?{A,B}:null;wayResults=[];wayTotalKm=0;
  if(!wayEnds)return null;
- const base=(filtered&&filtered.length?filtered:places);
+ /* Base is exactly the main-screen filtered set (inherited filters are
+    shown as removable chips in the panel). An empty filtered set stays
+    empty — never silently widened back to all places. */
+ const base=filtered||[];
+ const real=wayRealActive();
  for(const p of base){
   if(!hasMapPin(p))continue;
   if(wayState.card!=="all"&&p.card!==wayState.card&&p.card!=="both")continue;
   if(wayState.cat&&!(p._cats||[]).includes(wayState.cat))continue;
   if(wayState.kosher==="1"&&p.kosher!==true)continue;
-  const r=wayRealActive()?polyDistKm(p,wayReal.pts,wayState.dev):segDistKm(p,A,B);
-  if(r.d<=wayState.dev)wayResults.push({p,d:r.d,t:r.t});
+  const r=real?polyDistKm(p,wayReal.pts,wayState.dev):segDistKm(p,A,B);
+  wayTotalKm=r.totalKm||wayTotalKm;
+  if(r.d<=wayState.dev)wayResults.push({p,d:r.d,t:r.t,sKm:r.sKm,totalKm:r.totalKm,zone:wayZone(r.sKm,r.totalKm)});
  }
- wayResults.sort(wayState.sort==="near"?(x,y)=>x.d-y.d||x.t-y.t:(x,y)=>x.t-y.t||x.d-y.d);
+ if(!wayTotalKm)wayTotalKm=havKm(A,B);
+ /* "along" display order: the route itself first (grouped into segments),
+    then the separate before-origin / after-destination groups. Inside every
+    group, order is sKm ascending (travel direction origin -> destination),
+    distance-to-line only as tie-break. "near" stays pure distance order. */
+ const zr=z=>z==="along"?0:z==="before"?1:2;
+ wayResults.sort(wayState.sort==="near"
+  ?(x,y)=>x.d-y.d||x.sKm-y.sKm
+  :(x,y)=>zr(x.zone)-zr(y.zone)||x.sKm-y.sKm||x.d-y.d);
+ const sig=[A.lat.toFixed(5),A.lng.toFixed(5),B.lat.toFixed(5),B.lng.toFixed(5),wayState.dev,wayState.card,wayState.cat,wayState.kosher,wayState.sort,real?wayReal.key:"air",typeof _fitSigNow==="function"?_fitSigNow():"",base.length].join("|");
+ if(sig!==waySegSig){waySegSig=sig;waySegShown={}}
  return wayEnds;
+}
+/* Inherited main-screen filters, as visible removable chips. Mirrors the
+   criteria matches() applies to build `filtered`, so nothing filters the
+   route silently. */
+function wayInheritedFilters(){
+ const items=[];const q=$("#search").value.trim();
+ if(nlState){for(const part of nlActive())items.push({label:part.label,clear:()=>{nlOff.add(part.key)}});
+  if(q)items.push({label:"ניקוי החיפוש: "+q,clear:()=>{$("#search").value="";nlOff=new Set();nlState=null}});
+ }else if(q)items.push({label:"חיפוש: "+q,clear:()=>{$("#search").value=""}});
+ if(activeChip!=="all"){const c=CHIPS.find(x=>x[0]===activeChip);
+  items.push({label:c?c[1]:activeChip,clear:()=>{activeChip="all";$$("#chips .chip").forEach(x=>{const on=x.dataset.chip==="all";x.classList.toggle("active",on);x.setAttribute("aria-pressed",on)})}})}
+ [["fCity","עיר"],["fCategory","קטגוריה"],["fCuisine","מטבח"],["fKosher","כשרות"],["fOption","אפשרות"],["fGeo","דיוק מיקום"],["fRadius","מרחק"]].forEach(([id,label])=>{const el=$("#"+id);const v=el?el.value:"";
+  if(v)items.push({label:label+": "+(id==="fKosher"?(v==="1"?"כשר":"לא כשר"):id==="fGeo"?({exact:"מדויק לפי כתובת",approx:"מקורב",missing:"חסר מיקום",online:"אונליין בלבד"}[v]||v):id==="fRadius"?"עד "+v+" ק״מ":v),clear:()=>{el.value=""}})});
+ if(cardFilter!=="all"&&!nlPart("card"))items.push({label:cardFilter==="yellow"?"🟡 כרטיס צהוב":"🔵 כרטיס כחול",
+  clear:()=>{cardFilter="all";localStorage.setItem("hever-card","all");syncCardSeg()}});
+ return items;
+}
+function wayInheritedHTML(){
+ wayFilterItems=wayInheritedFilters();
+ if(!wayFilterItems.length)
+  return `<div class="route-note">אין מסננים פעילים מהחיפוש הראשי — החישוב על כל ${placesText(places.length)} במאגר (לפני מסנני הפאנל).</div>`;
+ return `<div class="way-inherited" role="status"><span>⚠️ מסננים פעילים מהחיפוש הראשי משפיעים על התוצאות (${placesText(filtered.length)} במסננים):</span>`
+  +wayFilterItems.map((it,i)=>`<span class="achip">${esc(it.label)}<button data-wayfilter="${i}" aria-label="הסרת מסנן ${esc(it.label)}">✕</button></span>`).join("")
+  +`<button data-wayfilter-reset="1">איפוס כל המסננים</button></div>`;
 }
 function drawWayLine(){
  if(wayLayer){try{map.removeLayer(wayLayer)}catch(e){}wayLayer=null}
@@ -2191,8 +2252,8 @@ function renderWay(){
  const needMe=(wayState.from&&wayState.from.type==="me"||wayState.to&&wayState.to.type==="me")&&!userPos;
  box.innerHTML=`
   ${wayRealActive()
-   ?`<div class="route-note">מצב פעיל: <b>מסלול כביש אמיתי</b> (${wayState.mode==="walk"?"הליכה":"רכב"}) מ-OSRM / OpenStreetMap, אורך כ-${wayReal.roadKm.toFixed(0)} ק״מ. המרחק של כל עסק הוא המרחק הניצב מגיאומטריית המסלול. לא מוצג זמן הגעה. עסק עם מיקום מקורב (77% מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת.</div>`
-   :`<div class="route-note">מצב פעיל: <b>קו אווירי משוער, לא מסלול כביש</b> — חישוב מקומי בלבד, שום נקודה לא יוצאת מהמכשיר. לא מוצגים מרחק נסיעה או זמן הגעה. עסק עם מיקום מקורב (77% מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת. החישוב בתוך המסננים הפעילים כרגע (${placesText((filtered&&filtered.length?filtered:places).length)}).</div>`}
+   ?`<div class="route-note">מצב פעיל: <b>מסלול כביש אמיתי</b> (${wayState.mode==="walk"?"הליכה":"רכב"}) מ-OSRM / OpenStreetMap, אורך כ-${wayReal.roadKm.toFixed(0)} ק״מ. המרחק של כל עסק הוא המרחק הניצב מגיאומטריית המסלול. לא מוצג זמן הגעה. עסק עם מיקום מקורב (${geoStats().pct(geoStats().approx)} מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת.</div>`
+   :`<div class="route-note">מצב פעיל: <b>קו אווירי משוער, לא מסלול כביש</b> — חישוב מקומי בלבד, שום נקודה לא יוצאת מהמכשיר. לא מוצגים מרחק נסיעה או זמן הגעה. עסק עם מיקום מקורב (${geoStats().pct(geoStats().approx)} מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת.</div>`}
   <label class="route-note" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
    <input type="checkbox" id="wayConsent" ${wayConsent?"checked":""} style="width:22px;height:22px;flex:0 0 auto;margin-top:2px">
    <span>אני מסכים/ה לשלוח את נקודות המוצא והיעד לשרת הניתוב החינמי של OSRM (router.project-osrm.org, נתוני OpenStreetMap) כדי לקבל מסלול כביש אמיתי. בלי הסכמה החישוב נשאר מקומי לפי קו אווירי.</span>
@@ -2230,7 +2291,7 @@ function renderWay(){
    <button id="wayShowMap" ${ends?"":"disabled"}>🗺️ הצגה על המפה</button>
    <button id="wayClear">ניקוי</button>
   </div>
-  <div id="wayResults">${wayResultsHTML(ends,needMe)}</div>`;
+  ${wayInheritedHTML()}<div id="wayResults">${wayResultsHTML(ends,needMe)}</div>`;
  const readEndsSilent=()=>{const f=parseEndpoint($("#wayFrom").value),t=parseEndpoint($("#wayTo").value);
   if(f===undefined||t===undefined){const r=$("#wayResults");if(r)r.innerHTML='<div class="empty">לא זיהינו מוצא או יעד — בחרו עיר מהרשימה או שם עסק קיים במאגר.</div>';return false}
   wayState.from=f;wayState.to=t;wayDraft={from:$("#wayFrom").value,to:$("#wayTo").value};return true};
@@ -2262,6 +2323,57 @@ function renderWay(){
  if(focusId){const el=$("#"+focusId);if(el){el.focus();try{el.setSelectionRange(selS,selE)}catch(e){}}}
  bindWayCards();
 }
+function fmtSKm(r,real){
+ if(r.zone==="before")return "לפני נקודת המוצא · כ־"+fmtWayDist(-r.sKm)+" לפניו";
+ if(r.zone==="after")return "אחרי היעד · כ־"+fmtWayDist(r.sKm-r.totalKm)+" מעבר לו";
+ return "כ־"+fmtWayDist(Math.max(0,r.sKm))+" מהמוצא "+(real?"לאורך המסלול":"לאורך הקו (משוער)");
+}
+function wayCardHTML(r,real){
+ const p=r.p;
+ return `<div class="way-card"><span class="grow">
+    <h3><bdi>${de(p.name)}</bdi></h3>
+    <div class="meta">${de(p.category)} · ${cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:"כתובת לא ידועה"}${p.city?" · "+de(p.city):""}${geoInfo(p).k==="approx"?" · מיקום מקורב":""}</div>
+    <span class="tags">${cardTags(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}</span>
+    <div class="route-actions">
+     <button data-wopen="${p.id}">פתיחת פרטים</button>
+     <button data-wroute="${p.id}" aria-pressed="${routeStops.includes(p.id)}">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 הוספה לסיבוב"}</button>
+    </div></span><span class="way-dist">${fmtWayDist(r.d)} ${real?"מהמסלול":"מהקו"}<small>${fmtSKm(r,real)}</small></span></div>`;
+}
+/* Group along-route results into travel-order segments so a dense origin
+   city cannot present as one flat unexplained list. Segment length adapts
+   to route length (8 segments max, 8-15 km each; short routes = 1 segment).
+   Before-origin / after-destination are separate trailing groups. Nothing
+   is removed: every group can be expanded, and "show all" reveals all. */
+function waySegments(){
+ const main=wayResults.filter(r=>r.zone==="along");
+ const before=wayResults.filter(r=>r.zone==="before");
+ const after=wayResults.filter(r=>r.zone==="after");
+ const total=wayTotalKm||0;
+ const segLen=total<=12?Math.max(total,1):Math.max(8,Math.min(15,total/8));
+ const bins=new Map();
+ for(const r of main){
+  const i=Math.max(0,Math.min(Math.ceil(total/segLen)-1,Math.floor(Math.max(0,r.sKm)/segLen)));
+  if(!bins.has(i))bins.set(i,[]);bins.get(i).push(r);
+ }
+ const cityLabel=rows=>{
+  const counts=new Map();
+  for(const r of rows)if(r.p.city)counts.set(r.p.city,(counts.get(r.p.city)||0)+1);
+  const top=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
+  return top.length?top.join(" · "):"אזור בדרך";
+ };
+ const secs=[];
+ for(const i of[...bins.keys()].sort((a,b)=>a-b)){
+  const rows=bins.get(i),from=i*segLen,to=Math.min(total,(i+1)*segLen);
+  secs.push({id:"seg"+i,rows,
+   title:"מקטע "+(i+1)+" · "+cityLabel(rows),
+   sub:"ק״מ "+from.toFixed(0)+"–"+to.toFixed(0)+" מהמוצא · "+placesText(rows.length)});
+ }
+ if(before.length)secs.push({id:"before",rows:before,title:"לפני נקודת המוצא",
+  sub:placesText(before.length)+" · אינם לאורך הדרך, מוצגים בנפרד"});
+ if(after.length)secs.push({id:"after",rows:after,title:"אחרי היעד",
+  sub:placesText(after.length)+" · אינם לאורך הדרך, מוצגים בנפרד"});
+ return secs;
+}
 function wayResultsHTML(ends,needMe){
  if(!wayState.from||!wayState.to)
   return `<div class="empty">בחרו מוצא ויעד כדי לגלות עסקים בדרך 🛣️<br>אפשר עיר, שם עסק, או ״המיקום שלי״ כמוצא.</div>`;
@@ -2269,21 +2381,43 @@ function wayResultsHTML(ends,needMe){
  if(!ends)return `<div class="empty">לא הצלחנו למקם את המוצא או היעד במפה. נסו עיר אחרת או שם עסק עם מיקום.</div>`;
  if(!wayResults.length)
   return `<div class="empty">אין עסקים עד ${wayState.dev} ק״מ ${wayRealActive()?"מהמסלול האמיתי":"מהקו האווירי"} ${esc(ends.A.label)} ← ${esc(ends.B.label)} במסננים הנוכחיים.<br>נסו להגדיל את הסטייה או לנקות מסננים.</div>`;
- const shown=wayResults.slice(0,wayLimit);
  const real=wayRealActive();
- return `<h3 class="sec">${placesText(wayResults.length)} עד ${wayState.dev} ק״מ ${real?"מהמסלול האמיתי":"מהקו (אווירי, משוער)"}</h3>
-  <p class="sub">${esc(ends.A.label)} ← ${esc(ends.B.label)} · מוצגים ${Math.min(wayLimit,wayResults.length).toLocaleString("he-IL")} מתוך ${wayResults.length.toLocaleString("he-IL")} · ממוין ${wayState.sort==="near"?"לפי קרבה":"לפי סדר לאורך הדרך"} · ${wayState.mode==="walk"?"הליכה":"רכב"}${real?"":" (העדפה בלבד)"}</p>`
-  +shown.map(({p,d})=>`<div class="way-card"><span class="grow">
-    <h3><bdi>${de(p.name)}</bdi></h3>
-    <div class="meta">${de(p.category)} · ${cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:"כתובת לא ידועה"}${p.city?" · "+de(p.city):""}${geoInfo(p).k==="approx"?" · מיקום מקורב":""}</div>
-    <span class="tags">${cardTags(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}</span>
-    <div class="route-actions">
-     <button data-wopen="${p.id}">פתיחת פרטים</button>
-     <button data-wroute="${p.id}" aria-pressed="${routeStops.includes(p.id)}">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 הוספה לסיבוב"}</button>
-    </div></span><span class="way-dist">${fmtWayDist(d)} ${wayRealActive()?"מהמסלול":"מהקו"}</span></div>`).join("")
-  +(wayResults.length>wayLimit?`<button class="action primary" id="wayMore" style="padding:12px 22px">הצגת עוד (${(wayResults.length-wayLimit).toLocaleString("he-IL")})</button>`:"");
+ const head=`<h3 class="sec">${placesText(wayResults.length)} עד ${wayState.dev} ק״מ ${real?"מהמסלול האמיתי":"מהקו (אווירי, משוער)"}</h3>`;
+ if(wayState.sort==="near"){
+  const shown=wayResults.slice(0,wayLimit);
+  return head
+   +`<p class="sub">${esc(ends.A.label)} ← ${esc(ends.B.label)} · מוצגים ${Math.min(wayLimit,wayResults.length).toLocaleString("he-IL")} מתוך ${wayResults.length.toLocaleString("he-IL")} · ממוין לפי קרבה לקו/למסלול · ${wayState.mode==="walk"?"הליכה":"רכב"}${real?"":" (העדפה בלבד)"}</p>`
+   +shown.map(r=>wayCardHTML(r,real)).join("")
+   +(wayResults.length>wayLimit?`<button class="action primary" id="wayMore" style="padding:12px 22px">הצגת עוד (${(wayResults.length-wayLimit).toLocaleString("he-IL")})</button>`:"");
+ }
+ const secs=waySegments();
+ const perSeg=10;
+ let shownCount=0;
+ const body=secs.map(sec=>{
+  const limit=waySegShown.__all?sec.rows.length:(waySegShown[sec.id]||perSeg);
+  const shown=sec.rows.slice(0,limit);shownCount+=shown.length;
+  return `<div class="way-seg-head"><b>${esc(sec.title)}</b><small>${esc(sec.sub)}</small></div>`
+   +shown.map(r=>wayCardHTML(r,real)).join("")
+   +(sec.rows.length>limit?`<button class="action secondary" data-wayseg="${sec.id}" style="width:100%;margin:2px 0 10px">הצגת עוד במקטע זה (${(sec.rows.length-limit).toLocaleString("he-IL")} נוספות)</button>`:"");
+ }).join("");
+ const nMain=wayResults.filter(r=>r.zone==="along").length;
+ const nBefore=wayResults.filter(r=>r.zone==="before").length;
+ const nAfter=wayResults.filter(r=>r.zone==="after").length;
+ return head
+  +`<p class="sub">${esc(ends.A.label)} ← ${esc(ends.B.label)} · לאורך הדרך ${nMain.toLocaleString("he-IL")}${nBefore?" · לפני המוצא "+nBefore.toLocaleString("he-IL"):""}${nAfter?" · אחרי היעד "+nAfter.toLocaleString("he-IL"):""} · מוצגים ${shownCount.toLocaleString("he-IL")} מתוך ${wayResults.length.toLocaleString("he-IL")} (עד ${perSeg} בכל מקטע תחילה, אפשר להרחיב — שום תוצאה לא נמחקה) · ממוין לפי סדר לאורך הדרך${real?"":" (קו אווירי משוער)"} · ${wayState.mode==="walk"?"הליכה":"רכב"}${real?"":" (העדפה בלבד)"}</p>`
+  +body
+  +(shownCount<wayResults.length?`<button class="action primary" id="wayShowAll" style="padding:12px 22px">הצגת כל התוצאות (${wayResults.length.toLocaleString("he-IL")})</button>`:"");
 }
 function bindWayCards(){
+ $$("#wayContent [data-wayfilter]").forEach(b=>b.onclick=()=>{
+  const it=wayFilterItems[+b.dataset.wayfilter];if(!it)return;
+  it.clear();wayLimit=60;applyFilters();renderWay()});
+ $$("#wayContent [data-wayfilter-reset]").forEach(b=>b.onclick=()=>{
+  [...wayFilterItems].reverse().forEach(it=>it.clear());
+  wayLimit=60;applyFilters();renderWay()});
+ $$("#wayContent [data-wayseg]").forEach(b=>b.onclick=()=>{
+  const id=b.dataset.wayseg;waySegShown[id]=(waySegShown[id]||10)+30;renderWay()});
+ const sa=$("#wayShowAll");if(sa)sa.onclick=()=>{waySegShown.__all=true;renderWay()};
  $$("#wayContent [data-wopen]").forEach(b=>b.onclick=()=>openPlace(+b.dataset.wopen));
  $$("#wayContent [data-wroute]").forEach(b=>b.onclick=()=>{toggleRoute(+b.dataset.wroute);renderWay()});
  const m=$("#wayMore");if(m)m.onclick=()=>{wayLimit+=60;renderWay()};
