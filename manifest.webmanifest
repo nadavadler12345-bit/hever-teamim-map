@@ -1,14 +1,14 @@
 {
  "name": "מפת חבר טעמים + חבר של קבע",
  "short_name": "חבר טעמים+קבע",
- "description": "כל המקומות שמכבדים את הכרטיס הכחול של חבר טעמים על מפה אחת",
+ "description": "כל בתי העסק שמכבדים את חבר טעמים וחבר של קבע על מפה אחת",
  "lang": "he",
  "dir": "rtl",
  "start_url": ".",
  "scope": ".",
  "display": "standalone",
- "background_color": "#f6f8fc",
- "theme_color": "#0b5fff",
+ "background_color": "#F6F8FC",
+ "theme_color": "#2563EB",
  "icons": [
   {
    "src": "icon-192.png",
