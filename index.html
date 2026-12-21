@@ -948,6 +948,14 @@ function addrParts(p){const full=String(p.full_address||p.address||"");const m=f
  return{addr:full.slice(0,m.index).replace(/[\s,]+$/,""),phone:m[0]}}
 function cleanAddress(p){return addrParts(p).addr}
 function displayPhone(p){return addrParts(p).phone}
+/* Feature 4.1: navigation/search/copy text must match the readable displayed text.
+   Source names/addresses sometimes glue digit+Hebrew or Latin+Hebrew runs
+   (e.g. "300גרם", "המרגנית 1ליד הטכניון"); disp() unglues them for display,
+   so queries built from raw fields produced "300גרם" in Google Maps links.
+   Build every place query through here; encodeURIComponent then preserves the
+   meaningful spaces as %20. Data itself is untouched. */
+function placeQueryText(p){return[disp(p.name),disp(cleanAddress(p))].filter(Boolean).join(" ").replace(/\s{2,}/g," ").trim()}
+function placeCopyText(p){return[disp(p.name),disp(cleanAddress(p))].filter(Boolean).join(", ")}
 const isOnline=p=>p.fulfillment==="online"||p.geo_accuracy==="online";
 const hasMapPin=p=>!isOnline(p)&&p.geo_accuracy!=="missing";
 const geoInfo=p=>isOnline(p)?{k:"online",label:"חנות אונליין",desc:"אין סניף פיזי ואין נקודה במפה."}
@@ -1425,12 +1433,12 @@ function toggleFav(id){
  if(pf&&location.hash==="#place="+id){const f=favorites.has(id);pf.textContent=f?"❤️":"🤍";pf.classList.toggle("on",f)}
  toast(favorites.has(id)?"נוסף למקומות שלי ❤️":"הוסר מהמועדפים");
 }
-function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+cleanAddress(p))}
+function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(placeQueryText(p))}
 function openPlace(id){
  const p=byId.get(id);if(!p)return;
  trackViewed(id);
  const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
- const q=encodeURIComponent(p.name+" "+cleanAddress(p));
+ const q=encodeURIComponent(placeQueryText(p));
  $("#placeContent").innerHTML=`
   <div class="place-banner" style="background:linear-gradient(135deg,${bg},var(--surface2))">${ico}<small>איור קטגוריה — אין תמונת סניף מורשית</small></div>
   <div class="place-hero"><span class="cat-ico" style="background:${bg}">${ico}</span>
@@ -1461,12 +1469,12 @@ function openPlace(id){
  $("#placeBg").classList.add("show");$("#placeBg .modal").scrollTop=0;
  $("#placeFav").onclick=e=>{toggleFav(id);const f=favorites.has(id);e.currentTarget.textContent=f?"❤️":"🤍";e.currentTarget.classList.toggle("on",f)};
  $("#closePlace").onclick=closePlace;
- $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+(isOnline(p)?" — חנות אונליין":", "+cleanAddress(p)),location.origin+location.pathname+"#place="+p.id);
+ $("#sharePlace").onclick=()=>shareText(disp(p.name)+" — חבר טעמים",disp(p.name)+(isOnline(p)?" — חנות אונליין":", "+disp(cleanAddress(p))),location.origin+location.pathname+"#place="+p.id);
  $("#compareBtn").onclick=e=>{toggleCompare(p.id);e.currentTarget.textContent=compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה";syncCompareUI(p.id)};
  $("#routeBtn").onclick=()=>toggleRoute(p.id);
  $("#addListBtn").onclick=()=>addToList(p.id);
- const _ca=$("#copyAddrBtn");if(_ca)_ca.onclick=async()=>{try{await navigator.clipboard.writeText(p.name+", "+cleanAddress(p));toast("הכתובת הועתקה 📋")}catch(e){prompt("העתיקו את הכתובת:",p.name+", "+cleanAddress(p))}};
- $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=p.name+" · "+(isOnline(p)?"אונליין":cleanAddress(p))+" · מזהה סניף "+p.id+" · כרטיס: "+(p.card==="blue"?"כחול (חבר טעמים)":p.card==="yellow"?"צהוב (חבר של קבע)":"שני הכרטיסים");$("#reportNote").value="";$("#reportFix").value="";$("#reportError").style.display="none";$("#reportBg").classList.add("show")};
+ const _ca=$("#copyAddrBtn");if(_ca)_ca.onclick=async()=>{try{await navigator.clipboard.writeText(placeCopyText(p));toast("הכתובת הועתקה 📋")}catch(e){prompt("העתיקו את הכתובת:",placeCopyText(p))}};
+ $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=disp(p.name)+" · "+(isOnline(p)?"אונליין":disp(cleanAddress(p)))+" · מזהה סניף "+p.id+" · כרטיס: "+(p.card==="blue"?"כחול (חבר טעמים)":p.card==="yellow"?"צהוב (חבר של קבע)":"שני הכרטיסים");$("#reportNote").value="";$("#reportFix").value="";$("#reportError").style.display="none";$("#reportBg").classList.add("show")};
  if(location.hash!=="#place="+id){history.pushState({place:id},"","#place="+id);window._placePushed=true}
  highlightMarker(p);
 }
@@ -1751,7 +1759,7 @@ function removeStop(i){const id=routeStops[i];routeStops.splice(i,1);saveRoute()
 function fmtAir(km){if(settings.units==="mi"){const mi=km*0.621371;return "כ-"+(mi<0.1?Math.round(km*3280.84)+" רגל":mi.toFixed(mi<10?1:0)+" מייל")}
  return "כ-"+(km<1?Math.round(km*1000)+" מ׳":km.toFixed(km<10?1:0)+" ק״מ")}
 function routeNavLink(p){
- const q=encodeURIComponent(p.name+" "+cleanAddress(p));
+ const q=encodeURIComponent(placeQueryText(p));
  if(routeState.mode==="walk")return{href:"https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+(p.geo_accuracy==="exact"?p.lat+","+p.lng:q),label:"🚶 ניווט הליכה"};
  return{href:p.geo_accuracy==="exact"?`https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`:`https://waze.com/ul?q=${q}&navigate=yes`,label:"🚗 ניווט ב-Waze"+(geoInfo(p).k==="approx"?" (לפי כתובת)":"")};
 }
@@ -1760,7 +1768,7 @@ function routeNavLink(p){
    destination only, so its link goes to the first navigable stop and says so.
    Stops without usable address/coordinates (online/missing) are excluded
    from the links and named explicitly — never silently dropped. */
-function routeStopQuery(p){return p.geo_accuracy==="exact"?p.lat+","+p.lng:(p.name+" "+cleanAddress(p)).replace(/[\s,]+$/,"")}
+function routeStopQuery(p){return p.geo_accuracy==="exact"?p.lat+","+p.lng:placeQueryText(p)}
 function routeAllNavLinks(stops){
  const nav=stops.filter(canNavigate),excluded=stops.filter(p=>!canNavigate(p));
  if(!nav.length)return{car:null,walk:null,waze:null,nav,excluded};
@@ -2005,7 +2013,7 @@ function openCompare(){
   +row("מרחק",x=>isOnline(x)?"לא רלוונטי (אונליין)":userPos&&hasMapPin(x)?distLabel(x):noInfo+" — דורש מיקום")
   +row("שעות פתיחה",x=>noInfo)
   +row("חניה",x=>noInfo)
-  +row("ניווט",x=>!canNavigate(x)?(isOnline(x)?"אונליין — אין ניווט":"אין כתובת/מיקום שמיש"):`<a target="_blank" rel="noopener" href="${x.geo_accuracy==="exact"?`https://waze.com/ul?ll=${x.lat},${x.lng}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(x.name+" "+cleanAddress(x))}&navigate=yes`}">Waze</a> · <a target="_blank" rel="noopener" href="${gmapsSearch(x)}">Google</a>`)
+  +row("ניווט",x=>!canNavigate(x)?(isOnline(x)?"אונליין — אין ניווט":"אין כתובת/מיקום שמיש"):`<a target="_blank" rel="noopener" href="${x.geo_accuracy==="exact"?`https://waze.com/ul?ll=${x.lat},${x.lng}&navigate=yes`:`https://waze.com/ul?q=${encodeURIComponent(placeQueryText(x))}&navigate=yes`}">Waze</a> · <a target="_blank" rel="noopener" href="${gmapsSearch(x)}">Google</a>`)
   +"</table>";
  $$("#compareContent [data-cmp-remove]").forEach(btn=>btn.onclick=()=>{
    compareSet.delete(+btn.dataset.cmpRemove);saveCompare();renderCompareBar();renderList();
