@@ -517,8 +517,8 @@ body.compare-on .toast{bottom:calc(216px + env(safe-area-inset-bottom))}
 .ac-list{position:static;margin-top:6px;max-height:min(46dvh,360px);overflow-y:auto;overscroll-behavior:contain}
 .ac-list button{min-height:48px}
 .ac-list .ac-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-.ac-list mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 1px}
-html[data-theme="dark"] .ac-list mark{background:#854D0E;color:#FEF9C3}
+.ac-list mark{background:#FACC15;color:#111827;font-weight:800;border-radius:3px;padding:0 2px;box-shadow:inset 0 -2px 0 #CA8A04}
+html[data-theme="dark"] .ac-list mark{background:#FDE047;color:#111827;box-shadow:inset 0 -2px 0 #EAB308}
 .ac-list .ac-kind{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--blue);background:#DBEAFE;border-radius:999px;padding:3px 8px}
 html[data-theme="dark"] .ac-list .ac-kind{background:#1E3A5F;color:#BFDBFE}
 .toast{z-index:1040}
@@ -751,7 +751,8 @@ function flyTo(ll,z){settings.reduceMotion?map.setView(ll,z):map.flyTo(ll,z,{dur
 function flyBounds(b){settings.reduceMotion?map.fitBounds(b):map.flyToBounds(b)}
 const markerLayer=L.layerGroup().addTo(map);const yellowLayer=L.layerGroup().addTo(map);
 let userMarker=null;
-function toast(msg){if(document.body.classList.contains("panel-open"))return;const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function toast(msg){const t=$("#toast");clearTimeout(t._h);if(document.body.classList.contains("panel-open")){t.classList.remove("show");return}t.textContent=msg;t.classList.add("show");t._h=setTimeout(()=>{t.classList.remove("show");t.textContent=""},2600)}
+$("#toast").addEventListener("click",()=>{const t=$("#toast");clearTimeout(t._h);t.classList.remove("show");t.textContent=""});
 function distKm(a,b){const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function distText(p){if(!userPos)return"";const d=distKm(userPos,p);
  if(settings.units==="mi"){const mi=d*0.621371;return mi<0.1?Math.round(d*3280.84)+" רגל":mi.toFixed(mi<10?1:0)+" מייל"}
@@ -789,22 +790,22 @@ function expandQuery(q){const words=normQ(q).split(/\s+/).filter(Boolean);const 
  return[...new Set(out)]}
 let searchTokens=new Map();
 function tokenHit(tokens,w,allowLev=true){
- if(w.length<2)return true;
  for(const h of tokens){if(h===w||h.startsWith(w)||(w.length>=4&&h.includes(w)))return true}
  if(allowLev&&w.length>=4)for(const h of tokens){if(Math.abs(h.length-w.length)<=1&&lev(h,w)<=1)return true}
  return false}
 function fuzzyHit(hay,q,id){
  const nq=normQ(q);if(!nq)return true;
- if(hay.includes(nq))return true;
  const tokens=(id!=null&&searchTokens.get(id))||hay.split(/\s+/);
  const words=nq.split(/\s+/).filter(Boolean);
+ /* synonym/transliteration is authoritative: "נייק" must match NIKE only, not fuzzy Hebrew lookalikes */
+ if(words.some(w=>SYN_N[w]))return words.every(w=>{const syn=SYN_N[w];
+  return syn?syn.split(/\s+/).every(sw=>tokenHit(tokens,sw,false)):tokenHit(tokens,w,false)});
+ if(nq.length>=3&&hay.includes(nq))return true;
  return words.every(w=>{
-  const syn=SYN_N[w];
-  if(syn&&syn.split(/\s+/).every(sw=>tokenHit(tokens,sw,false)))return true;
-  if(tokenHit(tokens,w,!syn))return true;
+  if(tokenHit(tokens,w,true))return true;
   /* spelling variation: drop doubled yod/vav */
   const relaxed=w.replace(/יי/g,"י").replace(/וו/g,"ו");
-  return !syn&&relaxed!==w&&tokenHit(tokens,relaxed,false);
+  return relaxed!==w&&tokenHit(tokens,relaxed,false);
  })}
 function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;let d=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++}else{d++;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}if(d>1)return d}return d+Math.abs(a.length-b.length)}
 let F={q:"",city:"",cat:"",cui:"",kos:"",opt:"",rad:""};
@@ -902,8 +903,8 @@ function visiblePlaces(){
 }
 function sorted(list){
  const arr=[...list];const q=normQ($("#search").value.trim());
- if(q){const score=p=>{const n=normQ(p.name),c=normQ(p.chain||""),ci=normQ(p.city||""),cat=normQ(p.category||"");
-   return n===q||c===q?0:n.startsWith(q)||c.startsWith(q)?1:n.includes(q)?2:c.includes(q)?3:ci.includes(q)?4:cat.includes(q)?5:6};
+ if(q){const qs=[q,...expandQuery(q)];const score=p=>{const n=normQ(p.name),c=normQ(p.chain||""),ci=normQ(p.city||""),cat=normQ(p.category||"");
+   return qs.some(x=>n===x||c===x)?0:qs.some(x=>n.startsWith(x)||c.startsWith(x))?1:qs.some(x=>n.includes(x))?2:qs.some(x=>c.includes(x))?3:qs.some(x=>ci.includes(x))?4:qs.some(x=>cat.includes(x))?5:6};
   arr.sort((a,b)=>score(a)-score(b)||(userPos?distKm(userPos,a)-distKm(userPos,b):a.name.localeCompare(b.name,"he")));return arr}
  if($("#sortSel").value==="name"||!userPos)arr.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
  else{const d=new Map(arr.map(p=>[p.id,distKm(userPos,p)]));arr.sort((a,b)=>d.get(a.id)-d.get(b.id))}
@@ -928,24 +929,27 @@ function bindCards(root){
  }));
 }
 function didYouMean(){
- const q=normQ($("#search").value.trim());if(q.length<3)return[];
- const pool=[...cityList,...catList,...cuisineList,...chainList];
+ const q=normQ($("#search").value.trim());if(q.length<2)return[];
+ const pool=[...chainList,...cityList,...catList,...cuisineList];
  const scored=[];
  for(const t of pool){const nt=normQ(t);if(!nt||nt===q)continue;
-  const d=lev(nt,q);const syn=SYN_N[q]&&nt.includes(SYN_N[q]);
-  if(syn||d<=2||nt.startsWith(q.slice(0,3)))scored.push([syn?0:d,t])}
- return[...new Set(scored.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))].slice(0,3)}
+  const syn=SYN_N[q]&&(nt===SYN_N[q]||nt.includes(SYN_N[q]));
+  const d=Math.min(lev(nt,q),...nt.split(/\s+/).map(w=>lev(w,q)));
+  const prefix=q.length>=2&&nt.split(/\s+/).some(w=>w.startsWith(q.slice(0,2)));
+  if(syn||d<=2||prefix)scored.push([syn?0:d+(prefix?0:1),t])}
+ return[...new Set(scored.sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length).map(x=>x[1]))].slice(0,3)}
 function emptyHTML(){
  const sugg=didYouMean();
  const quick=["בית קפה","מסעדה","נעליים","תל אביב-יפו"].filter(t=>normQ(t)!==normQ($("#search").value.trim()));
  return `<div class="empty">לא נמצאו מקומות שמתאימים לחיפוש 😕<br>נסו כתיב אחר, נקו מסננים, או חפשו לפי עיר או קטגוריה.`
   +(sugg.length?`<br><b>אולי התכוונתם ל:</b><div class="suggest-row">${sugg.map(t=>`<button class="suggest-chip" data-suggest="${esc(t)}">${de(t)}</button>`).join("")}</div>`:"")
-  +`<div class="suggest-row">${quick.map(t=>`<button class="suggest-chip" data-suggest="${esc(t)}">${de(t)}</button>`).join("")}</div>`
+  +`<br><b>חיפושים מהירים:</b><div class="suggest-row">${quick.map(t=>`<button class="suggest-chip" data-suggest="${esc(t)}">${de(t)}</button>`).join("")}</div>`
   +`<br><button class="action primary" id="emptyClear" style="padding:12px 22px">ניקוי כל המסננים</button></div>`}
 function renderList(){
  const list=sorted(visiblePlaces());
- $("#listTitle").textContent=view==="list"?"כל התוצאות":"מקומות באזור";
- $("#listCount").textContent=placesText(list.length);
+ const _areaMode=view!=="list"&&(areaOnly||!hasActiveFilters());
+ $("#listTitle").textContent=view==="list"?"כל התוצאות":_areaMode?"מקומות באזור המפה":"תוצאות החיפוש";
+ $("#listCount").textContent=_areaMode?placesText(list.length)+" באזור · "+placesText(filtered.length)+" בסך הכול":placesText(list.length);
  const shown=list.slice(0,listLimit);
  $("#list").innerHTML=(shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<div class="sentinel" id="listSentinel"></div><button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
   :emptyHTML());
@@ -971,6 +975,7 @@ function applyFilters(announce){
  const _cs=$("#clearSearch");if(_cs)_cs.classList.toggle("show",!!$("#search").value);
  readFilters();filtered=places.filter(matches);listLimit=60;renderActiveChips();
  renderMarkers();renderList();
+ if(!filtered.length&&$("#search").value.trim()&&view==="map")$("#sheet").classList.add("open");
  $("#filterCount").textContent=resultsText(filtered.length);const _rl=$("#resultsLive");if(_rl)_rl.textContent=filtered.length.toLocaleString("he-IL")+" תוצאות";
  if(announce)toast("נמצאו "+placesText(filtered.length));
 }
@@ -1259,15 +1264,16 @@ $("#search").addEventListener("keydown",e=>{
 /* autocomplete */
 function hideAC(){$("#acList").classList.remove("show");$("#search").setAttribute("aria-expanded","false");$("#search").removeAttribute("aria-activedescendant")}
 function highlightMatch(text,q){
- const t=disp(text);const nq=normQ(q);if(!nq)return esc(t);
- const idx=normQ(t).indexOf(nq);
+ const t=disp(text);let nq=normQ(q);if(!nq)return esc(t);
+ let idx=normQ(t).indexOf(nq);
+ if(idx<0&&SYN_N[nq]){idx=normQ(t).indexOf(SYN_N[nq]);if(idx>=0)nq=SYN_N[nq]}
  if(idx<0)return esc(t);
  /* normQ preserves length for most inputs except punctuation/final letters (same length) */
  return esc(t.slice(0,idx))+"<mark>"+esc(t.slice(idx,idx+nq.length))+"</mark>"+esc(t.slice(idx+nq.length))}
 function acMatch(text,q){
  const nt=normQ(text),nq=normQ(q);
  if(nt.includes(nq))return nt.startsWith(nq)?0:1;
- const syn=SYN_N[nq];if(syn&&nt.includes(syn))return 2;
+ const syn=SYN_N[nq];if(syn&&nt===syn)return 0;if(syn&&nt.startsWith(syn))return 1;if(syn&&nt.includes(syn))return 2;
  const words=nq.split(/\s+/).filter(Boolean);
  if(words.every(w=>nt.includes(w)||(SYN_N[w]&&nt.includes(SYN_N[w]))))return 3;
  if(nq.length>=4&&nt.split(/\s+/).some(h=>Math.abs(h.length-nq.length)<=1&&lev(h,nq)<=1))return 4;
