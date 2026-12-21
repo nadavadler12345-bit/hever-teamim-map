@@ -83,6 +83,12 @@ input,select{font:inherit}
 .panel h2{margin:4px 0 4px;font-size:25px}
 .panel .sub{color:var(--muted);margin:0 0 16px;line-height:1.5}
 .panel h3.sec{margin:22px 0 10px;font-size:17px}
+.reco-box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 4px;margin:0 0 6px}
+.reco-box h3.sec{margin-top:2px}
+.reco-why{color:var(--muted);font-size:13px;font-weight:550;line-height:1.5;margin:-4px 4px 12px}
+.reco-why b{color:var(--ink)}
+.reco-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.reco-controls button{min-height:44px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-align:right}
 .tile .ic{font-size:26px}
@@ -836,13 +842,15 @@ html[data-theme="dark"]{--muted:#c7d6ea}
      <option value="regular">רגילה</option><option value="clean">נקייה</option><option value="dark">כהה</option><option value="terrain">שטח</option><option value="satellite">לוויין</option></select></div>
   <div class="set-row"><div class="grow"><b>צמצום אנימציות</b><small>מעברים מיידיים בלי תנועת מפה</small></div>
     <button class="switch" id="setMotion" role="switch" aria-checked="false" aria-label="צמצום אנימציות"></button></div>
+  <div class="set-row"><div class="grow"><b>המלצות "בשבילך עכשיו"</b><small>המלצות אישיות במכשיר בלבד, לפי מועדפים וחיפושים אחרונים. בלי שליחה לשרת</small></div>
+    <button class="switch" id="setReco" role="switch" aria-checked="true" aria-label="המלצות בשבילך עכשיו"></button></div>
   <div class="small-actions"><button id="settingsClose">סגירה</button></div>
 </div></div>
 <section class="panel" id="privacyPanel" aria-label="פרטיות"><div class="wrap">
   <button class="panel-close" id="privacyClose">← חזרה למפה</button>
   <h2 style="margin-top:14px">פרטיות</h2>
   <div class="detail">
-   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, דיווחים, חיפושים אחרונים, הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
+   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, דיווחים, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
    <div class="row"><b>מה לא קורה:</b> אין חשבון משתמש, אין מעקב, אין שליחת נתונים אישיים לשרת. האתר סטטי (GitHub Pages).</div>
    <div class="row"><b>מיקום:</b> מתבקש רק כשלוחצים ״קרוב אליי״, משמש לחישוב מרחקים במכשיר ואינו נשלח לשום מקום. אפשר לבחור עיר ידנית בלי הרשאת מיקום.</div>
    <div class="row"><b>דיווחים:</b> נשמרים במכשיר ותועברו לטופס GitHub Issue מוכן — הדיווח נשלח למנהל רק אם אתם שולחים את הטופס בעצמכם ב-GitHub. ייתכן שיידרש חשבון GitHub, ודיווח שנשלח עשוי להיות ציבורי, לכן אין לכתוב בו פרטים אישיים או מידע רגיש. לא מצורף מיקום GPS.</div>
@@ -905,7 +913,7 @@ const settings=Object.assign({theme:localStorage.getItem("hever-theme")||"system
 if(!["light","dark","system"].includes(settings.theme))settings.theme="system";
 if(!["map","list"].includes(settings.defaultView))settings.defaultView="map";
 if(!["km","mi"].includes(settings.units))settings.units="km";
-settings.cluster=!!settings.cluster;settings.reduceMotion=!!settings.reduceMotion;
+settings.cluster=!!settings.cluster;settings.reduceMotion=!!settings.reduceMotion;settings.recommendations=settings.recommendations!==false;
 /* UX v6: clustering reset to OFF once for everyone (huge purple balls hid the map) */
 if(!localStorage.getItem("hever-ux-v6")){settings.cluster=false;localStorage.setItem("hever-ux-v6","1");try{localStorage.setItem("hever-settings",JSON.stringify(settings))}catch(e){}}
 function saveSettings(){localStorage.setItem("hever-settings",JSON.stringify(settings));localStorage.setItem("hever-theme",settings.theme)}
@@ -1204,6 +1212,7 @@ function applyFilters(announce){
  if(!filtered.length&&$("#search").value.trim()&&view==="map")$("#sheet").classList.add("open");
  $("#filterCount").textContent=resultsText(filtered.length);const _rl=$("#resultsLive");if(_rl)_rl.textContent=filtered.length.toLocaleString("he-IL")+" תוצאות";
  if(announce)toast("נמצאו "+placesText(filtered.length));
+ if(view==="discover")renderRecoOnly();
 }
 function toggleFav(id){
  favorites.has(id)?favorites.delete(id):favorites.add(id);saveFavs();
@@ -1214,6 +1223,7 @@ function toggleFav(id){
  if(listLimit<_lim){listLimit=_lim;renderList()}
  $("#list").scrollTop=_st;
  if(view==="mine")renderMine();
+ if(view==="discover")renderRecoOnly();
  const pf=$("#placeFav");
  if(pf&&location.hash==="#place="+id){const f=favorites.has(id);pf.textContent=f?"❤️":"🤍";pf.classList.toggle("on",f)}
  toast(favorites.has(id)?"נוסף למקומות שלי ❤️":"הוסר מהמועדפים");
@@ -1221,6 +1231,7 @@ function toggleFav(id){
 function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+cleanAddress(p))}
 function openPlace(id){
  const p=byId.get(id);if(!p)return;
+ trackViewed(id);
  const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
  const q=encodeURIComponent(p.name+" "+cleanAddress(p));
  $("#placeContent").innerHTML=`
@@ -1305,14 +1316,146 @@ function sectionCards(title,list){
  return `<h3 class="sec">${title}</h3>`+list.map(cardHTML).join("");
 }
 function renderQuality(){const q=$("#qualityBox");if(!q||!places.length)return;const c=k=>places.filter(p=>p.card===k).length;const dup=places.length-new Set(places.map(p=>(p.name+p.full_address).toLowerCase())).size;q.innerHTML=`<div class="row"><b>איכות ועדכון מאגר (21.12.2026):</b></div><div class="row">סך הכול ${places.length.toLocaleString("he-IL")} רשומות · כחול ${c("blue").toLocaleString("he-IL")} · צהוב ${c("yellow").toLocaleString("he-IL")} · משותפים ${c("both")}</div><div class="row">פיזיים ${places.filter(p=>p.fulfillment!=="online").length.toLocaleString("he-IL")} · אונליין ${places.filter(p=>p.fulfillment==="online").length} · מאומתים מול מקור רשמי ${places.filter(p=>p.status==="verified").length.toLocaleString("he-IL")}</div><div class="row">דיוק מיקום: מדויק ${places.filter(p=>p.geo_accuracy==="exact").length.toLocaleString("he-IL")} (19.9%) · מקורב סך הכול ${(places.filter(p=>p.geo_accuracy==="area").length+places.filter(p=>p.geo_accuracy==="city").length).toLocaleString("he-IL")} (77.0%) — מקורב אזור ${places.filter(p=>p.geo_accuracy==="area").length} (0.9%) · מקורב מרכז עיר ${places.filter(p=>p.geo_accuracy==="city").length.toLocaleString("he-IL")} (76.1%) · חסר ${places.filter(p=>p.geo_accuracy==="missing").length} (1.6%) · אונליין ${places.filter(p=>p.geo_accuracy==="online").length} (1.6%)</div><div class="row">לבדיקת מיקום: השתמשו בסינון ״דיוק מיקום״ כדי לראות רשימת מקורב/חסר. בלי כתובת פיזית: ${places.filter(p=>!p.address&&p.fulfillment!=="online").length} · כפילויות שם+כתובת: ${dup}. נתונים לא ודאיים אינם משתנים אוטומטית.</div><div class="row">בלי עיר: ${places.filter(p=>!p.city).length} · בלי קטגוריה: ${places.filter(p=>!p.category).length} · קואורדינטות חריגות: ${places.filter(p=>!(p.lat>29&&p.lat<34&&p.lng>34&&p.lng<36.5)).length} · עם טלפון מהמקור: ${places.filter(p=>p.phone).length.toLocaleString("he-IL")} · עם אתר: ${places.filter(p=>p.website).length.toLocaleString("he-IL")}</div><div class="row">עדכון אחרון: נוספו רשתות חבר של קבע (21.12.2026). לא הוסרו עסקים בעדכון זה. רשומות דומות אינן נמחקות אוטומטית; מיזוג נעשה רק בהתאמת שם+כתובת אמינה.</div>`}
+
+/* ===== Phase 9 feature 1: "בשבילך עכשיו" — local-only recommendations =====
+   Signals: favorites, personal lists, recent searches, places opened (hever-viewed).
+   Nothing leaves the device. No ratings/popularity/benefits are invented; distance is
+   shown only when the user granted location, computed from real coordinates. */
+function viewedIds(){return lsIds("hever-viewed").slice(0,30)}
+function trackViewed(id){if(settings.recommendations===false)return;
+ const v=[id,...viewedIds().filter(x=>x!==id)].slice(0,30);
+ try{localStorage.setItem("hever-viewed",JSON.stringify(v))}catch(e){}}
+function recoPool(){
+ /* respect every active filter: `filtered` already applies card/chip/search/advanced;
+    area-only additionally limits to the visible map area */
+ let pool=filtered.length||places.length?filtered:places;
+ if(areaOnly){const b=map.getBounds().pad(-0.02);
+  pool=pool.filter(p=>hasMapPin(p)&&b.contains([p.lat,p.lng]))}
+ return pool;
+}
+function recoSignals(){
+ const favPlaces=[...favorites].map(id=>byId.get(id)).filter(Boolean);
+ const listPlaces=(typeof userLists!=="undefined"?userLists:[]).flatMap(l=>l.ids).map(id=>byId.get(id)).filter(Boolean);
+ const viewed=viewedIds().map(id=>byId.get(id)).filter(Boolean);
+ const recent=(typeof recentSearches==="function"?recentSearches():[]);
+ const count=(arr,f)=>{const m=new Map();for(const x of arr)for(const k of f(x))if(k)m.set(k,(m.get(k)||0)+1);return m};
+ const cats=p=>(p._cats||String(p.category||"").split("|").map(x=>x.trim())).filter(Boolean);
+ return{favPlaces,listPlaces,viewed,recent,
+  favCats:count(favPlaces,cats),favCuis:count(favPlaces,p=>p.cuisines||[]),
+  favCities:count(favPlaces,p=>[p.city]),favChains:count(favPlaces,p=>[p.chain]),
+  listCats:count(listPlaces,cats),viewCats:count(viewed,cats),viewCities:count(viewed,p=>[p.city]),
+  hasSignal:!!(favPlaces.length||listPlaces.length||viewed.length||recent.length)};
+}
+function computeRecommendations(limit=8){
+ const sig=recoSignals(),pool=recoPool();
+ const recentSets=sig.recent.slice(0,4).map(q=>{
+  const set=new Set();for(const p of places)if(fuzzyHit(searchIndex.get(p.id)||"",q,p.id))set.add(p.id);
+  return{q,set}});
+ const scored=[];
+ for(const p of pool){
+  if(favorites.has(p.id))continue; /* already saved — recommend new places */
+  let score=0;const reasons=[];
+  const cats=p._cats||String(p.category||"").split("|").map(x=>x.trim());
+  let bestCat=null,bestCatN=0;
+  for(const c of cats){const n=(sig.favCats.get(c)||0)*3+(sig.listCats.get(c)||0)*2+(sig.viewCats.get(c)||0);
+   if(n>bestCatN){bestCatN=n;bestCat=c}}
+  if(bestCat){score+=Math.min(30,10+bestCatN*4);
+   reasons.push(sig.favCats.has(bestCat)?`דומה למועדפים שלך · ${bestCat}`:`מהקטגוריות שמעניינות אותך · ${bestCat}`)}
+  const cui=(p.cuisines||[]).find(c=>sig.favCuis.has(c));
+  if(cui){score+=12;reasons.push(`מטבח שאהבת במועדפים · ${cui}`)}
+  if(p.chain&&sig.favChains.has(p.chain)){score+=14;reasons.push(`סניף נוסף של רשת ששמרת · ${disp(p.chain)}`)}
+  if(p.city&&sig.favCities.has(p.city)){score+=10;reasons.push(`בעיר של מועדף שלך · ${p.city}`)}
+  else if(p.city&&sig.viewCities.has(p.city)){score+=5;reasons.push(`בעיר שבה הסתכלת על מקומות · ${p.city}`)}
+  for(const r of recentSets)if(r.set.has(p.id)){score+=16;reasons.push(`מתאים לחיפוש האחרון שלך · "${r.q}"`);break}
+  if(userPos&&hasMapPin(p)){const d=distKm(userPos,p);
+   if(d<=2){score+=18;reasons.unshift(`קרוב אליך · ${distLabel(p)}`)}
+   else if(d<=5){score+=12;reasons.unshift(`בקרבתך · ${distLabel(p)}`)}
+   else if(d<=15){score+=6;reasons.push(`במרחק ${distLabel(p)} ממך`)}}
+  if(p.geo_accuracy==="exact")score+=2;
+  if(score>0)scored.push({p,score,reasons:reasons.slice(0,3)});
+ }
+ scored.sort((a,b)=>b.score-a.score||(userPos&&hasMapPin(a.p)&&hasMapPin(b.p)?distKm(userPos,a.p)-distKm(userPos,b.p):disp(a.p.name)<disp(b.p.name)?-1:1));
+ /* diversify: at most 2 per chain in the top list, then backfill */
+ const out=[],perChain=new Map();
+ for(const r of scored){const k=r.p.chain||r.p.name;const n=perChain.get(k)||0;
+  if(n>=2)continue;perChain.set(k,n+1);out.push(r);if(out.length>=limit)break}
+ if(out.length<limit)for(const r of scored){if(out.includes(r))continue;out.push(r);if(out.length>=limit)break}
+ return{items:out,hasSignal:sig.hasSignal,poolSize:pool.length,
+  signalCounts:{favorites:sig.favPlaces.length,lists:sig.listPlaces.length,viewed:sig.viewed.length,recent:sig.recent.length}};
+}
+function starterPicks(limit=6){
+ /* new user: a diverse, deterministic starter set from the filtered pool.
+    Explicitly NOT a popularity/rating ranking. */
+ const pool=recoPool().filter(p=>!favorites.has(p.id));
+ const wanted=["בית קפה","מסעדה","ביגוד והנעלה","ספורט","גלידריה","חשמל ואלקטרוניקה","טיפוח וקוסמטיקה","לבית ולחצר"];
+ const out=[],usedCities=new Set();
+ for(const w of wanted){if(out.length>=limit)break;
+  const cands=pool.filter(p=>(p._cats||[]).some(c=>c.includes(w))&&!out.some(r=>r.p.id===p.id));
+  cands.sort((a,b)=>((b.geo_accuracy==="exact")-(a.geo_accuracy==="exact"))||(usedCities.has(a.city)-usedCities.has(b.city))||(a.id-b.id));
+  if(cands[0]){usedCities.add(cands[0].city);
+   out.push({p:cands[0],score:0,reasons:[`נקודת התחלה · ${w}${cands[0].city?" · "+cands[0].city:""}`]})}}
+ if(out.length<limit)for(const p of pool){if(out.length>=limit)break;
+  if(!out.some(r=>r.p.id===p.id))out.push({p,score:0,reasons:["נקודת התחלה מהמאגר"]})}
+ return out;
+}
+function recoHTML(){
+ if(settings.recommendations===false)
+  return `<div class="reco-box" id="recoBox"><h3 class="sec">בשבילך עכשיו</h3>
+   <p class="reco-why">ההמלצות כבויות. כשהן פעילות, הן מחושבות במכשיר בלבד מהמועדפים והחיפושים שלך — בלי שליחה לשרת.</p>
+   <div class="reco-controls"><button class="tool" id="recoOn">הפעלת המלצות</button></div></div>`;
+ const{items,hasSignal,signalCounts}=computeRecommendations(8);
+ const controls=`<div class="reco-controls">
+   <button class="tool" id="recoClearHist">מחיקת היסטוריה</button>
+   <button class="tool" id="recoReset">איפוס העדפות המלצות</button>
+   <button class="tool" id="recoOff">כיבוי המלצות</button></div>
+  <p class="reco-why">מחושב במכשיר בלבד · מועדפים ${signalCounts.favorites} · רשימות ${signalCounts.lists} · נפתחו ${signalCounts.viewed} · חיפושים אחרונים ${signalCounts.recent}. שום מידע לא נשלח לשרת.</p>`;
+ if(!hasSignal){
+  const picks=starterPicks(6);
+  return `<div class="reco-box" id="recoBox"><h3 class="sec">בשבילך עכשיו</h3>
+   <p class="reco-why">עדיין אין לנו היסטוריה שלך במכשיר, אז הנה <b>נקודות התחלה מגוונות</b> מהמאגר — לא דירוג ולא פופולריות. שמרו מועדפים וחפשו, וההמלצות יהפכו לאישיות.</p>
+   ${picks.map(r=>cardHTML(r.p)+`<p class="reco-why">💡 ${esc(r.reasons.join(" · "))}</p>`).join("")}
+   <div class="small-actions" style="margin:4px 0 10px">${["בית קפה","מסעדה","נעליים","ספורט"].map(t=>`<button data-quick="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+   ${controls}</div>`;
+ }
+ if(!items.length)
+  return `<div class="reco-box" id="recoBox"><h3 class="sec">בשבילך עכשיו</h3>
+   <p class="reco-why">אין כרגע המלצות שמתאימות למסננים הפעילים. נסו לנקות מסננים כדי לראות המלצות נוספות.</p>${controls}</div>`;
+ return `<div class="reco-box" id="recoBox"><h3 class="sec">בשבילך עכשיו</h3>
+  <p class="reco-why">המלצות לפי הפעילות שלך במכשיר, בתוך המסננים הפעילים. בלי דירוגים מומצאים.</p>
+  ${items.map(r=>cardHTML(r.p)+`<p class="reco-why">💡 ${esc(r.reasons.join(" · "))}</p>`).join("")}
+  ${controls}</div>`;
+}
+function bindReco(root){
+ const box=root.querySelector("#recoBox");if(!box)return;
+ const on=box.querySelector("#recoOn");if(on)on.onclick=()=>{settings.recommendations=true;saveSettings();syncSettingsUI();renderDiscover();toast("ההמלצות הופעלו")};
+ const off=box.querySelector("#recoOff");if(off)off.onclick=()=>{settings.recommendations=false;saveSettings();syncSettingsUI();renderDiscover();toast("ההמלצות כובו — לא ייאסף מידע חדש להמלצות")};
+ const ch=box.querySelector("#recoClearHist");if(ch)ch.onclick=()=>{
+  if(!confirm("למחוק את היסטוריית החיפושים והמקומות שנפתחו במכשיר? המועדפים והרשימות יישמרו."))return;
+  localStorage.removeItem("hever-recent");localStorage.removeItem("hever-viewed");
+  renderDiscover();toast("ההיסטוריה נמחקה")};
+ const rs=box.querySelector("#recoReset");if(rs)rs.onclick=()=>{
+  if(!confirm("לאפס את העדפות ההמלצות? ההיסטוריה תימחק; מועדפים ורשימות יישמרו."))return;
+  localStorage.removeItem("hever-recent");localStorage.removeItem("hever-viewed");
+  settings.recommendations=true;saveSettings();syncSettingsUI();
+  renderDiscover();toast("העדפות ההמלצות אופסו")};
+}
+function renderRecoOnly(){
+ if(view!=="discover"||!places.length)return;
+ const old=$("#recoBox");if(!old)return;
+ const tmp=document.createElement("div");tmp.innerHTML=recoHTML();
+ old.replaceWith(tmp.firstElementChild);
+ bindCards($("#recoBox"));bindReco($("#discoverContent"));
+ $$("#recoBox [data-quick]").forEach(b=>b.onclick=()=>{$("#search").value=b.dataset.quick;setView("map");applyFilters(true);$("#sheet").classList.add("open")});
+}
+
 function renderDiscover(){
  const today=new Date();const seed=today.getFullYear()*372+(today.getMonth()+1)*31+today.getDate();
  const picks=[...places].sort((a,b)=>((a.id*2654435761+seed)%997)-((b.id*2654435761+seed)%997)).slice(0,6);
  const near=userPos?places.filter(hasMapPin).sort((a,b)=>distKm(userPos,a)-distKm(userPos,b)).slice(0,6):[];
  const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(s=>s.trim())))].filter(Boolean);const catCounts=new Map();for(const p of places)for(const c of p.category.split("|").map(x=>x.trim()))catCounts.set(c,(catCounts.get(c)||0)+1);
  const cities=Object.entries(places.filter(p=>p.city).reduce((m,p)=>(m[p.city]=(m[p.city]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,12);
- $("#discoverContent").innerHTML=
-  (userPos?sectionCards("📍 קרוב אליכם",near):`<div class="empty">אפשרו מיקום כדי לראות מה קרוב אליכם<br><br><button class="action primary" id="discLocate" style="padding:12px 22px">קרוב אליי ◎</button></div>`)
+ $("#discoverContent").innerHTML=recoHTML()
+  +(userPos?sectionCards("📍 קרוב אליכם",near):`<div class="empty">אפשרו מיקום כדי לראות מה קרוב אליכם<br><br><button class="action primary" id="discLocate" style="padding:12px 22px">קרוב אליי ◎</button></div>`)
   +`<div class="small-actions" style="margin:4px 0 8px"><button id="discRandom">בחירה אקראית מהתוצאות המסוננות</button><button id="discArea">עסקים באזור המפה</button></div>`
   +(places.some(p=>p.card==="both")?sectionCards("מקבלים את שני הכרטיסים",places.filter(p=>p.card==="both").slice(0,6)):`<h3 class="sec">מקבלים את שני הכרטיסים</h3><div class="empty">לא נמצא כרגע סניף שמכבד את שני הכרטיסים לפי הרשימות הרשמיות.</div>`)
   +sectionCards("בתי קפה",places.filter(p=>/בית קפה/.test(p.category)).slice(0,6))
@@ -1322,7 +1465,7 @@ function renderDiscover(){
   +`<h3 class="sec">חיפושים מהירים</h3><div class="small-actions">${["נעליים","בית קפה","מסעדה איטלקית","משקפיים","ספורט","גלידה"].map(t=>`<button data-quick="${esc(t)}">${esc(t)}</button>`).join("")}</div>`
   +`<h3 class="sec">לפי קטגוריה</h3><div class="grid">${cats.map(c=>{const[i]=catStyle(c);const n=catCounts.get(c)||0;return `<button class="tile" data-cat="${esc(c)}"><span class="ic">${i}</span><b>${esc(c)}</b><span>${n.toLocaleString("he-IL")} מקומות</span></button>`}).join("")}</div>`
   +`<h3 class="sec">ערים מובילות</h3><div class="grid">${cities.map(([c,n])=>`<button class="tile" data-city="${esc(c)}"><span class="ic">🏙️</span><b>${esc(c)}</b><span>${n.toLocaleString("he-IL")} מקומות</span></button>`).join("")}</div>`;
- bindCards($("#discoverContent"));
+ bindCards($("#discoverContent"));bindReco($("#discoverContent"));
  const dl=$("#discLocate");if(dl)dl.onclick=()=>locate(false);
  const dr=$("#discRandom");if(dr)dr.onclick=()=>{setView("map");$("#surpriseBtn").click()};
  const da=$("#discArea");if(da)da.onclick=()=>{setView("map");if(!areaOnly)$("#areaBtn").click()};
@@ -1445,6 +1588,7 @@ function syncSettingsUI(){
  $$("#unitSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.unitVal===settings.units));
  $("#setCluster").setAttribute("aria-checked",settings.cluster);
  $("#setMotion").setAttribute("aria-checked",settings.reduceMotion);
+ const _sr=$("#setReco");if(_sr)_sr.setAttribute("aria-checked",settings.recommendations!==false);
  document.body.classList.toggle("reduce-motion",settings.reduceMotion);
  clusterMode=settings.cluster;
  $("#clusterBtn").setAttribute("aria-pressed",clusterMode);
@@ -1456,6 +1600,7 @@ $$("#viewSeg button").forEach(b=>b.onclick=()=>{settings.defaultView=b.dataset.v
 $$("#unitSeg button").forEach(b=>b.onclick=()=>{settings.units=b.dataset.unitVal;saveSettings();syncSettingsUI();renderList()});
 $("#setCluster").onclick=()=>{settings.cluster=!settings.cluster;saveSettings();syncSettingsUI();renderMarkers()};
 $("#setMotion").onclick=()=>{settings.reduceMotion=!settings.reduceMotion;saveSettings();syncSettingsUI()};
+$("#setReco").onclick=()=>{settings.recommendations=settings.recommendations===false;saveSettings();syncSettingsUI();if(view==="discover")renderDiscover();toast(settings.recommendations?"ההמלצות הופעלו":"ההמלצות כובו")};
 $("#privacyBtn").onclick=()=>{$("#aboutPanel").classList.remove("show");$("#privacyPanel").classList.add("show");document.body.classList.add("panel-open")};
 $("#privacyClose").onclick=()=>{$("#privacyPanel").classList.remove("show");document.body.classList.remove("panel-open")};
 /* ===== personal lists ===== */
