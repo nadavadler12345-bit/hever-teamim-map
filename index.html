@@ -1049,8 +1049,8 @@ function setMapLayer(name){
 }
 let _prevView=null;
 function savePrevView(){try{const c=map.getCenter();_prevView={lat:c.lat,lng:c.lng,z:map.getZoom()};const b=$("#backViewBtn");if(b){b.style.display="block";positionToast()}}catch(e){}}
-function flyTo(ll,z){savePrevView();settings.reduceMotion?map.setView(ll,z):map.flyTo(ll,z,{duration:.8})}
-function flyBounds(b){savePrevView();settings.reduceMotion?map.fitBounds(b):map.flyToBounds(b)}
+function flyTo(ll,z){if(typeof cancelAutoFit==="function")cancelAutoFit();savePrevView();settings.reduceMotion?map.setView(ll,z):map.flyTo(ll,z,{duration:.8})}
+function flyBounds(b){if(typeof cancelAutoFit==="function")cancelAutoFit();savePrevView();settings.reduceMotion?map.fitBounds(b):map.flyToBounds(b)}
 const markerLayer=L.layerGroup().addTo(map);const yellowLayer=L.layerGroup().addTo(map);
 let userMarker=null;
 function positionToast(){const t=$("#toast");if(!t||!t.classList.contains("show"))return;
@@ -1098,13 +1098,20 @@ function expandQuery(q){const words=normQ(q).split(/\s+/).filter(Boolean);const 
  const joined=words.join(" ");if(SYN_N[joined])out.push(...SYN_N[joined].split(/\s+/));
  return[...new Set(out)]}
 let searchTokens=new Map();
+let _tokenFreq=null;
+function tokenFreq(){if(!_tokenFreq){_tokenFreq=new Map();for(const ts of searchTokens.values())for(const t of ts)_tokenFreq.set(t,(_tokenFreq.get(t)||0)+1)}return _tokenFreq}
 function tokenHit(tokens,w,allowLev=true){
  /* numbers match whole tokens only: "24" must not match 248 / 240 in addresses or phones */
  if(/^\d+$/.test(w))return tokens.includes(w);
  for(const h of tokens){if(h===w||h.startsWith(w)||(w.length>=4&&h.includes(w)))return true}
  /* Hebrew 4-letter words are too easily confused by edit-distance 1 (פיצה/פינה) */
  const minLev=/[\u05D0-\u05EA]/.test(w)?5:4;
- if(allowLev&&w.length>=minLev)for(const h of tokens){if(Math.abs(h.length-w.length)<=1&&lev(h,w)<=1)return true}
+ if(allowLev&&w.length>=minLev){const freq=tokenFreq(),wKnown=(freq.get(w)||0)>=5;
+  for(const h of tokens){if(Math.abs(h.length-w.length)>1||lev(h,w)>1)continue;
+   /* edit-distance is typo tolerance: if BOTH forms are established words in the
+      corpus they are different words, not typos (קריון must not match קניון/קריות) */
+   if(wKnown&&(freq.get(h)||0)>=5)continue;
+   return true}}
  return false}
 let _fqCache={q:null,nq:"",words:[],syn:false,phrase:null};
 function fuzzyHit(hay,q,id){
@@ -1149,9 +1156,15 @@ function cityNormMap(){
  if(_cityNorm&&_cityNorm.n===cityList.length)return _cityNorm.map;
  const map=new Map();
  for(const c of cityList){const n=normQ(c);if(n&&!map.has(n))map.set(n,c)}
+ /* spelling variants as aliases only where no exact city uses that form:
+    קרית ביאליק = קריית ביאליק, קריית השרון = קרית השרון, נהריה = נהרייה */
+ for(const c of cityList){const n=normQ(c);
+  for(const v of[n.replace(/יי/g,"י"),n.replace(/קרית/g,"קריית"),n.replace(/קריית/g,"קרית")])
+   if(v&&v!==n&&!map.has(v))map.set(v,c)}
  map.set("תל אביב","תל אביב-יפו");map.set("תא","תל אביב-יפו");
  _cityNorm={n:cityList.length,map};return map;
 }
+function cityEq(c,t){const v=x=>x.replace(/יי/g,"י").replace(/קריית/g,"קרית");return v(c)===v(t)}
 const NL_STOP=new Set(["עסקימ","עסק","מקומות","מקומ","שמקבלימ","שמקבלות","מקבלימ","מקבלות","שמכבדימ","מכבדימ","מכבד","עמ","של","את","שיש","אני","רוצה","מחפש","מחפשת","הצג","כל","בתי","ש","אשר","לי","בו","בה","להם","וגם","או","באזור"]);
 const NL_FOOD=new Set(["בשרי","בשרית","בשרימ","חלבי","חלבית","טבעוני","טבעונית","צמחוני","צמחונית","חריף","מתוק","בריא"]);
 function parseNL(raw){
@@ -1192,7 +1205,7 @@ function parseNL(raw){
     const rem=t.slice(1);
     for(const[n,c]of cmap){if(!n.includes(" ")&&n.length>=4&&Math.abs(n.length-rem.length)<=1&&lev(n,rem)<=1){cityHit={city:c,len:1,typo:rem};break}}
    }
-   if(cityHit&&(tokens.length>=3||structural>0||i>0)){
+   if(cityHit&&(tokens.length>=3||structural>0||i>0||cityHit.len>=2)){
     add("city","city","📍 "+cityHit.city,cityHit.city);
     if(cityHit.typo)notes.push("העיר זוהתה כ״"+cityHit.city+"״ (ייתכן שגיאת כתיב).");
     used.fill(true,i,i+cityHit.len);structural++;i+=cityHit.len-1;continue;
@@ -1204,7 +1217,7 @@ function parseNL(raw){
   const last=tokens.length-1;
   if(!used[last]&&tokens[last].startsWith("ב")&&tokens[last].length>=4){
    const rem=tokens[last].slice(1);
-   const known=NL_STOP.has(rem)||NL_FOOD.has(rem)||SYN_N[rem]||catList.some(c=>normQ(c).split(/\s+/).includes(rem))||cuisineList.some(c=>normQ(c).split(/\s+/).includes(rem));
+   const known=NL_STOP.has(rem)||NL_FOOD.has(rem)||SYN_N[rem]||catList.some(c=>normQ(c).split(/\s+/).includes(rem))||cuisineList.some(c=>normQ(c).split(/\s+/).includes(rem))||[...cmap.keys()].some(n=>{const ws=n.split(" ");return ws.includes(tokens[last])||ws.includes(rem)});
    const hasTerm=tokens.some((t,i)=>i<last&&!used[i]&&!NL_STOP.has(t));
    if(!known&&(structural>0||hasTerm)){notes.push("העיר ״"+rem+"״ לא נמצאה במאגר הערים — ייתכן שאין בה עסקים במאגר או שיש שגיאת כתיב.");structural++}
   }
@@ -1245,7 +1258,12 @@ function matches(p){
  const _nlCard=nlPart("card"),_effCard=_nlCard?_nlCard.value:cardFilter;
  if(_effCard!=="all"&&p.card!==_effCard&&p.card!=="both")return false;
  const _nlCity=nlPart("city");
- if(_nlCity){const t=normQ(_nlCity.value),c=p._nci||normQ(p.city||"");if(!(c===t||c.startsWith(t+" ")||t.startsWith(c+" ")))return false}
+ if(_nlCity){const t=normQ(_nlCity.value),c=p._nci||normQ(p.city||"");
+  /* sole city search also matches the exact phrase in name/address, so malls and
+     neighbourhoods filed under a parent city (קניון עזריאלי, רמת אביב) stay findable;
+     exact-phrase only, so separate-token lookalikes do not leak in */
+  const phraseHit=!nlPart("term")&&[t,t.replace(/קריית/g,"קרית"),t.replace(/קרית/g,"קריית")].some(ph=>(searchIndex.get(p.id)||"").includes(ph));
+  if(!(cityEq(c,t)||phraseHit))return false}
  if(nlPart("kosher")&&p.kosher!==true)return false;
  if(nlPart("nonkosher")&&p.kosher!==false)return false;
  if(nlPart("online")&&p.fulfillment!=="online")return false;
@@ -1430,10 +1448,46 @@ function renderActiveChips(){
  box.innerHTML=items.map((it,i)=>`<span class="achip">${esc(it[0])}<button data-achip="${i}" aria-label="הסרת מסנן">✕</button></span>`).join("");
  box.querySelectorAll("[data-achip]").forEach(b=>b.onclick=()=>{items[+b.dataset.achip][1]();applyFilters()});
 }
+/* Stabilization: frame the map on search/filter results. Debounced so typing
+   does not jump per keystroke; skipped in area-only mode (user is exploring the
+   visible area), when nothing is found, and when results are already framed.
+   Explicit navigation (flyTo/flyBounds) cancels a pending auto-fit. */
+let _fitTimer=null,_fitSig=null,_autoFocused=false,_autoFitMove=false;
+function cancelAutoFit(){if(_fitTimer){clearTimeout(_fitTimer);_fitTimer=null}}
+function scheduleFitToResults(){
+ const q=$("#search").value.trim();
+ const sig=[q,cardFilter,activeChip,F.city,F.cat,F.cui,F.kos,F.opt,F.geo,nlActive().map(x=>x.key+"="+x.value).join(",")].join("|");
+ const changed=sig!==_fitSig;_fitSig=sig;
+ if(areaOnly||F.rad){cancelAutoFit();return}
+ const active=q.length>=2||F.city||F.cat||F.cui||F.kos!==""||F.opt||F.geo||activeChip!=="all"||nlActive().length>0;
+ if(!active){cancelAutoFit();
+  if(_autoFocused){_autoFocused=false;_autoFitMove=true;
+   settings.reduceMotion?map.setView([31.9,34.95],8):map.flyTo([31.9,34.95],8,{duration:.8})}
+  return}
+ if(!changed||(view!=="map"&&view!=="list"))return;
+ cancelAutoFit();
+ _fitTimer=setTimeout(()=>{ _fitTimer=null;
+  if(areaOnly||view!=="map"&&view!=="list")return;
+  const pins=filtered.filter(hasMapPin);
+  if(!pins.length)return; /* no results: leave the map where it is */
+  const b=L.latLngBounds(pins.map(p=>[p.lat,p.lng]));
+  const span=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest());
+  const cur=map.getBounds(),curSpan=Math.max(cur.getNorth()-cur.getSouth(),cur.getEast()-cur.getWest());
+  if(pins.length>1&&span>0.001&&cur.contains(b)&&span>curSpan*0.45)return; /* already framed */
+  if(pins.length===1||span<=0.001){
+   if(cur.contains([pins[0].lat,pins[0].lng])&&map.getZoom()>=14)return;
+   _autoFocused=true;_autoFitMove=true;
+   settings.reduceMotion?map.setView([pins[0].lat,pins[0].lng],15):map.flyTo([pins[0].lat,pins[0].lng],15,{duration:.8});
+  }else{
+   _autoFocused=true;_autoFitMove=true;
+   map.fitBounds(b.pad(.08),{padding:[36,36],maxZoom:15,animate:!settings.reduceMotion});
+  }
+ },550);
+}
 function applyFilters(announce){
  const _cs=$("#clearSearch");if(_cs)_cs.classList.toggle("show",!!$("#search").value);
  readFilters();filtered=places.filter(matches);window._filterVer=(window._filterVer||0)+1;listLimit=60;renderActiveChips();
- renderMarkers();renderList();
+ renderMarkers();renderList();scheduleFitToResults();
  if(!filtered.length&&$("#search").value.trim()&&view==="map")$("#sheet").classList.add("open");
  $("#filterCount").textContent=resultsText(filtered.length);const _rl=$("#resultsLive");if(_rl)_rl.textContent=filtered.length.toLocaleString("he-IL")+" תוצאות";
  if(announce)toast("נמצאו "+placesText(filtered.length));
@@ -2217,7 +2271,7 @@ function compareCriteria(){
  if(eff!=="all")crit.push({label:eff==="yellow"?"כרטיס צהוב":"כרטיס כחול",test:p=>p.card===eff||p.card==="both"});
  if(nlState){for(const part of nlActive()){
    if(part.kind==="term")crit.push({label:"חיפוש: "+part.label,test:p=>fuzzyHit(searchIndex.get(p.id)||"",part.value.toLowerCase(),p.id)});
-   else if(part.kind==="city")crit.push({label:"עיר: "+part.value,test:p=>{const t=normQ(part.value),c=p._nci||normQ(p.city||"");return c===t||c.startsWith(t+" ")||t.startsWith(c+" ")}});
+   else if(part.kind==="city")crit.push({label:"עיר: "+part.value,test:p=>cityEq(p._nci||normQ(p.city||""),normQ(part.value))});
    else if(part.kind==="kosher")crit.push({label:"כשר",test:p=>p.kosher===true});
    else if(part.kind==="nonkosher")crit.push({label:"לא כשר",test:p=>p.kosher===false});
    else if(part.kind==="online")crit.push({label:"אונליין",test:p=>p.fulfillment==="online"});
@@ -2525,7 +2579,8 @@ let mapMovedOnce=false;
 map.on("moveend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(()=>{
  renderMarkers();
  if(view==="map"&&areaOnly)renderList();
- if(mapMovedOnce&&!areaOnly&&view==="map"){$("#searchAreaBtn").classList.add("show");positionToast()}
+ if(mapMovedOnce&&!areaOnly&&view==="map"&&!_autoFitMove){$("#searchAreaBtn").classList.add("show");positionToast()}
+ _autoFitMove=false;
  mapMovedOnce=true;
 },180)});
 $("#searchAreaBtn").onclick=()=>{areaOnly=true;$("#areaBtn").setAttribute("aria-pressed","true");
