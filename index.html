@@ -11,13 +11,15 @@
 <meta property="og:description" content="כל 1,606 המקומות שמכבדים את הכרטיס הכחול של חבר טעמים — על מפה אחת. חפשו, סננו, נווטו.">
 <meta property="og:url" content="https://nadavadler12345-bit.github.io/hever-teamim-map/">
 <meta property="og:image" content="https://nadavadler12345-bit.github.io/hever-teamim-map/og.png">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">>
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b5fff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
+<script>try{var _t=(JSON.parse(localStorage.getItem("hever-settings")||"{}").theme)||localStorage.getItem("hever-theme")||"system";
+document.documentElement.dataset.theme=(_t==="dark"||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--blue:#0b5fff;--blue2:#00a3ff;--ink:#10233f;--muted:#64748f;--bg:#f6f8fc;--card:#fff;--line:#e3eaf4;--green:#0a9d58;--orange:#f59e0b;--red:#ef4444;--radius:18px;--shadow:0 10px 30px rgba(16,35,63,.14)}
@@ -120,7 +122,7 @@ html[data-theme="dark"]{--ink:#e8eef7;--muted:#a7b6ca;--bg:#0e1622;--card:#16222
 html[data-theme="dark"] body{background:var(--bg)}
 html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button{background:var(--card);color:var(--ink)}
 html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
-html[data-theme="dark"] .leaflet-tile{filter:brightness(.75) invert(.92) hue-rotate(180deg) saturate(.7)}
+html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#0e1622}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .toolbar{display:flex;gap:7px;overflow-x:auto;padding:7px 2px 2px;scrollbar-width:none}.toolbar::-webkit-scrollbar{display:none}
 .tool{flex:0 0 auto;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(16,35,63,.08)}
@@ -198,6 +200,9 @@ html[data-theme="dark"] select option{background:var(--surface);color:var(--ink)
 html[data-theme="dark"] .place-banner small{color:rgba(232,238,247,.6)}
 .search-area{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top) + 196px);right:50%;transform:translateX(50%);background:var(--brand-deep);color:#fff;border-radius:999px;padding:11px 18px;font-weight:800;box-shadow:var(--shadow);display:none}
 html[data-theme="dark"] .search-area{background:#1450b4}
+html[data-theme="dark"] .seg button[aria-pressed="true"]{background:#1450b4;color:#fff}
+html[data-theme="dark"] .bottomnav button.active{background:#17304f;color:#9cc4ff}
+html[data-theme="dark"] .panel{background:var(--bg)}
 .search-area.show{display:block}
 @media(min-width:900px){.search-area{top:16px;right:auto;left:50%;transform:translateX(-50%)}}
 body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation:none!important;transition:none!important}
@@ -224,10 +229,10 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   <nav class="chips" id="chips" aria-label="סינונים מהירים"></nav>
   <div class="active-chips" id="activeChips" aria-label="מסננים פעילים"></div>
   <div class="toolbar" role="toolbar" aria-label="כלים">
+    <button class="tool" id="darkBtn" aria-pressed="false">🌙 מצב כהה</button>
     <button class="tool" id="surpriseBtn">🎲 הפתיעו אותי</button>
     <button class="tool" id="areaBtn" aria-pressed="false">🗺️ חיפוש באזור המפה</button>
     <button class="tool" id="clusterBtn" aria-pressed="false" title="קיבוץ נקודות קרובות (כבוי כברירת מחדל)">🧩 תצוגה מקובצת</button>
-    <button class="tool" id="darkBtn" aria-pressed="false">🌙 מצב כהה</button>
     <button class="tool" id="aboutBtn">ℹ️ אודות</button>
     <button class="tool" id="suggestBtn">➕ הציעו עסק חסר</button>
   </div>
@@ -347,14 +352,16 @@ const CAT_STYLE=[
 const catStyle=c=>{for(const[r,i,b]of CAT_STYLE)if(r.test(c))return[i,b];return["📍","#eef2f7"]};
 const catColor=c=>{const s=catStyle(c)[1];return{"#f3e8ff":"#9333ea","#fff1e0":"#d97706","#ffe7f1":"#db2777","#fff4d6":"#ca8a04","#ffe9e9":"#dc2626","#e9f7ee":"#059669","#e6f9f0":"#0d9488","#ffeee0":"#ea580c","#e8eefc":"#4f46e5","#e7f7ee":"#16a34a","#eaf2ff":"#0b5fff"}[s]||"#64748b"};
 let places=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=60,view="map";
-let favorites=new Set(JSON.parse(localStorage.getItem("hever-favorites")||"[]"));
-let compareSet=new Set(JSON.parse(localStorage.getItem("hever-compare")||"[]"));
+const lsJSON=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+let favorites=new Set(lsJSON("hever-favorites",[]));
+let compareSet=new Set(lsJSON("hever-compare",[]));
 let clusterMode=false,areaOnly=false,searchIndex=new Map(),acItems=[];
 const REPO="https://github.com/nadavadler12345-bit/hever-teamim-map";
 const UPDATED="19.12.2026";
-let reports=JSON.parse(localStorage.getItem("hever-reports")||"[]");
+let reports=lsJSON("hever-reports",[]);
 const settings=Object.assign({theme:localStorage.getItem("hever-theme")||"system",defaultView:"map",cluster:false,units:"km",reduceMotion:matchMedia("(prefers-reduced-motion: reduce)").matches},
- JSON.parse(localStorage.getItem("hever-settings")||"{}"));
+ lsJSON("hever-settings",{}));
+if(!["light","dark","system"].includes(settings.theme))settings.theme="system";
 function saveSettings(){localStorage.setItem("hever-settings",JSON.stringify(settings));localStorage.setItem("hever-theme",settings.theme)}
 const map=L.map("map",{zoomControl:false,renderer:L.canvas({padding:.4})}).setView([31.9,34.95],8);
 L.control.zoom({position:"topleft"}).addTo(map);
@@ -519,7 +526,7 @@ function openPlace(id){
 let highlightRing=null;
 function highlightMarker(p){
  if(highlightRing)highlightRing.remove();
- highlightRing=L.circleMarker([p.lat,p.lng],{radius:16,color:"var(--blue)",weight:3,fill:false,interactive:false}).addTo(map);
+ highlightRing=L.circleMarker([p.lat,p.lng],{radius:16,color:"#0b5fff",weight:3,fill:false,interactive:false}).addTo(map);
  const m=markerFor(p);if(!markerLayer.hasLayer(m)&&!clusterMode)m.addTo(markerLayer);
 }
 function closePlace(){ $("#placeBg").classList.remove("show");
@@ -683,7 +690,7 @@ $("#setMotion").onclick=()=>{settings.reduceMotion=!settings.reduceMotion;saveSe
 $("#privacyBtn").onclick=()=>{$("#aboutPanel").classList.remove("show");$("#privacyPanel").classList.add("show")};
 $("#privacyClose").onclick=()=>$("#privacyPanel").classList.remove("show");
 /* ===== personal lists ===== */
-let userLists=JSON.parse(localStorage.getItem("hever-lists")||"[]");
+let userLists=lsJSON("hever-lists",[]);
 function saveLists(){localStorage.setItem("hever-lists",JSON.stringify(userLists))}
 function addToList(id){
  let name;
@@ -805,7 +812,11 @@ async function init(){
  if(pid){const p=places.find(x=>x.id===+pid);if(p){map.setView([p.lat,p.lng],15);openPlace(p.id)}}
 }
 init();
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloaded){reloaded=true;location.reload()}});
+ navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
+}
 </script>
 </body>
 </html>
