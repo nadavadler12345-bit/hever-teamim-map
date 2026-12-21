@@ -622,6 +622,48 @@ html[data-theme="dark"]{--muted:#c7d6ea}
 @media(max-width:430px){.sheet-head .sort{max-width:36vw}.sheet-head b{font-size:15px}}
 .card h3,.place-hero h2,.ac-list .ac-main{direction:rtl;unicode-bidi:isolate;text-align:right}
 .card .meta,.panel .sub,.tile span,.sheet-head span,.brand p{font-weight:500}
+
+/* ===== UX fix: place actions reachable + compare bar never covers toolbar ===== */
+.small-actions button{min-height:44px}
+.action{min-height:48px}
+.place-secondary{margin:2px 0 12px}
+.compare-bar button{min-height:44px}
+@media(min-width:900px){.place-banner{height:84px;font-size:40px;margin-bottom:12px}}
+@media(max-width:1099px) and (max-height:500px){
+ .actions{grid-template-columns:repeat(4,1fr)}
+ .action{padding:10px 4px;font-size:13px}
+ .place-secondary{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ .place-secondary button{flex:0 0 auto;white-space:nowrap}
+}
+/* Desktop: compare bar lives over the map centre, outside the topbar/toolbar column (right)
+   and outside the sheet column (left), so a tall wrapped toolbar can never slide under it. */
+@media(min-width:1100px){
+ .compare-bar{left:calc(var(--side) + 32px);right:calc(var(--side) + 32px);width:auto;max-width:560px;margin:auto;bottom:calc(16px + env(safe-area-inset-bottom))}
+ body.compare-on .list{padding-bottom:18px}
+ body.compare-on .locate{bottom:calc(140px + env(safe-area-inset-bottom))}
+ body.compare-on .layer-btn{bottom:calc(192px + env(safe-area-inset-bottom))}
+ body.compare-on .legend-btn{bottom:calc(238px + env(safe-area-inset-bottom))}
+ body.compare-on .legend{bottom:calc(282px + env(safe-area-inset-bottom))}
+ body.compare-on .layer-menu{bottom:calc(236px + env(safe-area-inset-bottom))}
+ body.compare-on .search-area{bottom:calc(96px + env(safe-area-inset-bottom))}
+ body.compare-on #backViewBtn{bottom:calc(148px + env(safe-area-inset-bottom))}
+}
+/* Mobile/tablet: compare bar is above the sheet; cap the topbar while it is shown so the
+   wrapped toolbar ends above the bar and stays reachable (scrolls inside if truly tall). */
+@media(max-width:1099px){
+ body.compare-on .topbar{max-height:calc(100dvh - 270px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ body.compare-on .search-area{bottom:calc(228px + env(safe-area-inset-bottom))}
+ body.compare-on #backViewBtn{bottom:calc(280px + env(safe-area-inset-bottom))}
+}
+/* Landscape phones: compact single-row compare bar above the nav, topbar capped above it. */
+@media(max-width:1099px) and (max-height:500px){
+ .compare-bar{flex-wrap:nowrap;bottom:calc(68px + env(safe-area-inset-bottom));padding:7px 10px}
+ .compare-bar span{min-width:0}
+ body.compare-on .topbar{max-height:calc(100dvh - 150px)}
+ body.compare-on .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+ body.compare-on .search-area{bottom:calc(136px + env(safe-area-inset-bottom))}
+ body.compare-on #backViewBtn{bottom:calc(188px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -1129,6 +1171,7 @@ function openPlace(id){
    <a class="action ghost" target="_blank" rel="noopener" href="${gmapsSearch(p)}">דירוגים ותמונות</a>
    <button class="action ghost" id="sharePlace">שיתוף המקום</button>`:`<button class="action ghost" id="sharePlace">שיתוף המקום</button>`}
   </div>
+  <div class="small-actions place-secondary" role="group" aria-label="פעולות נוספות על העסק"><button id="addListBtn">📋 הוספה לרשימה</button><button id="compareBtn">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"}</button>${isOnline(p)||!cleanAddress(p)?"":'<button id="copyAddrBtn">📋 העתקת כתובת</button>'}<button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
   <div class="detail">
    ${isOnline(p)?`<div class="row"><b>מימוש:</b> חנות אונליין — אין כתובת סניף ואין ניווט למפה.</div>`:`<div class="row"><b>כתובת:</b> ${cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:'<span class="unknown">לא ידועה</span>'}</div><div class="row"><b>דיוק מיקום:</b> ${geoInfo(p).label}. ${geoInfo(p).desc}${canNavigate(p)?"":" אין ניווט כי אין כתובת או קואורדינטות שמישות."}</div>`}
    <div class="row"><b>הטבה:</b> ${p.card==="both"?"מכבד את שני הכרטיסים":p.card==="yellow"?"מכבד את הכרטיס הצהוב ״חבר של קבע״":"מכבד את הכרטיס הכחול ״חבר טעמים״"} (לפי הרשימה הרשמית)</div>
@@ -1140,7 +1183,6 @@ function openPlace(id){
    <div class="row"><b>מקור:</b> hvr.co.il · <b>עודכן:</b> ${p.verified||UPDATED} · <b>מזהה סניף:</b> ${p.id}</div>
    ${p.notes?`<div class="row"><b>הערות:</b> ${de(p.notes)}</div>`:""}
   </div>
-  <div class="small-actions"><button id="addListBtn">📋 הוספה לרשימה</button><button id="compareBtn">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"}</button>${isOnline(p)||!cleanAddress(p)?"":'<button id="copyAddrBtn">📋 העתקת כתובת</button>'}<button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
   <p style="color:var(--muted);font-size:12.5px;line-height:1.6">מקור: הרשימה הרשמית ב-hvr.co.il. מומלץ לוודא מול בית העסק לפני הגעה.</p>`;
  $("#placeBg").classList.add("show");$("#placeBg .modal").scrollTop=0;
  $("#placeFav").onclick=e=>{toggleFav(id);const f=favorites.has(id);e.currentTarget.textContent=f?"❤️":"🤍";e.currentTarget.classList.toggle("on",f)};
