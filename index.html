@@ -535,9 +535,70 @@ html[data-theme="dark"] .empty .suggest-chip{background:#1E3A5F;color:#BFDBFE;bo
 .cardseg button{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cardseg .dot{flex:0 0 auto}
 input[type="search"]::-webkit-search-cancel-button{display:none}
+
+/* ===== Phase 8: premium design system + WCAG 2.2 AA polish ===== */
+:root{--muted:#52657e;--ink:#0f2138;--line:#dbe5f1;--r-sm:10px;--r-md:14px;--r-lg:18px;--r-xl:22px;
+--sh-sm:0 2px 10px rgba(15,33,56,.08);--sh-md:0 8px 24px rgba(15,33,56,.13);--sh-lg:0 16px 44px rgba(15,33,56,.20);
+--shadow:var(--sh-md);--fs-xs:12px;--fs-sm:13px;--fs-md:15px;--fs-lg:17px;--fs-xl:21px;--focus:#005fcc}
+html[data-theme="dark"]{--muted:#b3c3d8;--line:#2b3f59;--focus:#7db4ff;--sh-sm:0 2px 10px rgba(0,0,0,.35);--sh-md:0 8px 24px rgba(0,0,0,.45);--sh-lg:0 16px 44px rgba(0,0,0,.55)}
+body{line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.brand,.search,.cardseg,.sheet,.bottomnav,.modal,.panel-close,.layer-menu,.legend,.ac-list{box-shadow:var(--sh-md)}
+.brand{border-radius:var(--r-lg)} .search,.filter-btn,.cardseg{border-radius:var(--r-md)}
+.card{border-radius:var(--r-lg);box-shadow:var(--sh-sm)} .modal{border-radius:var(--r-xl) var(--r-xl) 0 0}
+@media(min-width:900px){.modal{border-radius:var(--r-xl)}}
+.tile,.detail,.empty,.intro{border-radius:var(--r-lg)}
+.tag.kosher{background:#e6f6ee;color:#067647} .ac-list .ac-kind{color:#1E40AF}
+.fav{color:#7186a3} html[data-theme="dark"] .fav{color:#8fa5bf}
+.chip.active,.tool[aria-pressed="true"]{font-weight:800;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),var(--sh-sm)}
+.cardseg button[aria-pressed="true"]{font-weight:850;box-shadow:inset 0 0 0 2px rgba(15,33,56,.28)}
+.bottomnav button.active{font-weight:850;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.search:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.search input:focus-visible{outline:none}
+.filters select,.filters input,.filters textarea,#setLayer,.sort{border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:16px}
+.filters input,.filters textarea{padding:12px 13px;line-height:1.5;resize:vertical}
+.filters select:focus-visible,.filters input:focus-visible,.filters textarea:focus-visible,#setLayer:focus-visible,.sort:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+button,.action,.chip,.tool,.tile,.card{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .12s}
+button:active,.action:active{transform:scale(.98)}
+@media(hover:hover){.card:hover{transform:translateY(-1px);box-shadow:var(--sh-md)}.action.primary:hover{filter:brightness(1.07)}.chip:hover,.tool:hover{box-shadow:var(--sh-sm)}}
+.modal-bg.show .modal{animation:p8up .22s ease}
+@keyframes p8up{from{transform:translateY(18px);opacity:.7}to{transform:none;opacity:1}}
+.panel.show{animation:p8fade .18s ease}@keyframes p8fade{from{opacity:.6}to{opacity:1}}
+.skip-link{position:fixed;z-index:4000;top:-60px;right:12px;background:var(--brand-deep);color:#fff;padding:12px 18px;border-radius:0 0 var(--r-md) var(--r-md);font-weight:800;text-decoration:none;transition:top .15s}
+.skip-link:focus{top:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:340px){.icon-btn{width:44px;height:44px;min-width:44px}.brand h1{font-size:12.5px}}
+.achip button{width:36px;height:36px} /* inside 44px chip: target incl. padding */
+.place-hero h2{letter-spacing:-.01em}.panel h2{letter-spacing:-.01em}
+.detail .row{padding:2px 0}.detail .row+.row{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+/* Phase 8 a11y contrast audit: every normal text >=4.5:1, large/icon/non-text >=3:1 */
+.fav{color:#52657e}.fav.on{color:#dc2626}
+html[data-theme="dark"] .fav{color:#8fa5bf}html[data-theme="dark"] .fav.on{color:#f87171}
+.cardseg button[aria-pressed="true"][data-card="all"]{background:linear-gradient(90deg,#DBEAFE 50%,#FEF9C3 50%);color:#1E40AF;text-shadow:none}
+.place-banner small{background:rgba(255,255,255,.94);color:#33475f;padding:3px 8px;border-radius:999px}
+html[data-theme="dark"] .place-banner small{background:rgba(11,18,32,.92);color:#E8EEF7}
+html[data-theme="dark"] .panel-close,html[data-theme="dark"] .skip-link{background:#1450b4;color:#fff}
+@media(hover:hover){html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .tool:hover,html[data-theme="dark"] .icon-btn:hover,html[data-theme="dark"] .bottomnav button:hover{color:#9cc4ff;border-color:#9cc4ff}
+html[data-theme="dark"] .chip.active:hover,html[data-theme="dark"] .tool[aria-pressed="true"]:hover{color:#fff}
+.action.primary:hover{filter:none;background:#1E40AF}}
+.modal a:not(.action),.panel a:not(.action),.modal a:not(.action):visited,.panel a:not(.action):visited{color:#1E40AF;text-underline-offset:2px}
+html[data-theme="dark"] .modal a:not(.action),html[data-theme="dark"] .panel a:not(.action),html[data-theme="dark"] .modal a:not(.action):visited,html[data-theme="dark"] .panel a:not(.action):visited{color:#9cc4ff}
+html[data-theme="dark"] #reportError{color:#fca5a5!important;font-weight:600}
+.filters input::placeholder,.filters textarea::placeholder{color:var(--muted);opacity:1}
+.leaflet-control-attribution{background:rgba(255,255,255,.94);color:#33475f}
+.leaflet-control-attribution a{color:#005fcc}
+html[data-theme="dark"] .leaflet-control-attribution{background:rgba(11,18,32,.94);color:#b3c3d8}
+html[data-theme="dark"] .leaflet-control-attribution a{color:#9cc4ff}
+.place-label{background:rgba(255,255,255,.95)}
+html[data-theme="dark"] .place-label{background:rgba(11,18,32,.94)}
+.switch{background:#7186a3}.switch[aria-checked="true"]{background:var(--blue)}
+.handle i,.modal .grab{background:#7186a3}
+html[data-theme="dark"] .handle i,html[data-theme="dark"] .modal .grab{background:#8fa5bf}
+.logo::after{border:2px solid #1E40AF}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#search">דלגו לחיפוש</a>
 <div id="loading" class="loading"><div><div class="logo"></div><h1>מפת חבר טעמים + חבר של קבע</h1><p>טוען מקומות בכל הארץ…</p><div class="spinner"></div></div></div>
 <div id="map" aria-label="מפת בתי העסק"></div>
 
@@ -591,44 +652,44 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
   <div class="list" id="list"></div>
 </section>
 
-<section class="panel" id="discoverPanel"><div class="wrap"><button class="panel-close" data-close-panel>← חזרה למפה</button>
+<section class="panel" id="discoverPanel" aria-label="גלה מקומות"><div class="wrap"><button class="panel-close" data-close-panel>← חזרה למפה</button>
   <h2>גלה מקומות ✨</h2><p class="sub">רעיונות למקום הבא עם שני הכרטיסים — קרוב אליכם, בחירת היום, ולפי קטגוריות וערים.</p>
   <div id="discoverContent"></div>
 </div></section>
 
-<section class="panel" id="minePanel"><div class="wrap"><button class="panel-close" data-close-panel>← חזרה למפה</button>
+<section class="panel" id="minePanel" aria-label="המקומות שלי"><div class="wrap"><button class="panel-close" data-close-panel>← חזרה למפה</button>
   <h2>המקומות שלי ❤️</h2><p class="sub">המועדפים ששמרתם במכשיר הזה, והדיווחים ששלחתם.</p>
   <div id="mineContent"></div>
 </div></section>
 
 <nav class="bottomnav" aria-label="ניווט ראשי">
-  <button data-view="map" class="active"><span class="ic">🗺️</span>מפה</button>
+  <button data-view="map" class="active" aria-current="page"><span class="ic">🗺️</span>מפה</button>
   <button data-view="list"><span class="ic">☰</span>רשימה</button>
   <button data-view="discover"><span class="ic">✨</span>גלה מקומות</button>
   <button data-view="mine"><span class="ic">❤️</span>המקומות שלי</button>
 </nav>
 
-<div class="modal-bg" id="placeBg"><div class="modal" role="dialog" aria-modal="true"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><div id="placeContent"></div></div></div>
+<div class="modal-bg" id="placeBg"><div class="modal" role="dialog" aria-modal="true" aria-label="פרטי בית עסק"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><div id="placeContent"></div></div></div>
 
-<div class="modal-bg" id="filterBg"><div class="modal filters" role="dialog" aria-modal="true"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
+<div class="modal-bg" id="filterBg"><div class="modal filters" role="dialog" aria-modal="true" aria-label="סינון מתקדם"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
   <h2 style="margin:0">סינון מתקדם</h2><p style="color:var(--muted)" id="filterCount"></p>
-  <label>עיר</label><select id="fCity"><option value="">כל הערים</option></select>
-  <label>קטגוריה</label><select id="fCategory"><option value="">כל הקטגוריות</option></select>
-  <label>סוג מטבח</label><select id="fCuisine"><option value="">כל המטבחים</option></select>
-  <label>כשרות</label><select id="fKosher"><option value="">הכול</option><option value="1">כשר</option><option value="0">לא כשר</option></select>
-  <label>אפשרויות</label><select id="fOption"><option value="">הכול</option><option>ישיבה במסעדה</option><option>איסוף עצמי</option><option>משלוחים</option></select>
-  <label>דיוק מיקום במפה</label><select id="fGeo"><option value="">כל רמות הדיוק</option><option value="exact">מדויק לפי כתובת</option><option value="approx">מקורב (אזור/מרכז עיר)</option><option value="missing">חסר מיקום במפה</option><option value="online">אונליין בלבד</option></select>
-  <label>מרחק ממני (דורש מיקום)</label><select id="fRadius"><option value="">ללא הגבלת מרחק</option><option value="1">עד 1 ק״מ</option><option value="3">עד 3 ק״מ</option><option value="5">עד 5 ק״מ</option><option value="10">עד 10 ק״מ</option><option value="25">עד 25 ק״מ</option></select>
+  <label for="fCity">עיר</label><select id="fCity"><option value="">כל הערים</option></select>
+  <label for="fCategory">קטגוריה</label><select id="fCategory"><option value="">כל הקטגוריות</option></select>
+  <label for="fCuisine">סוג מטבח</label><select id="fCuisine"><option value="">כל המטבחים</option></select>
+  <label for="fKosher">כשרות</label><select id="fKosher"><option value="">הכול</option><option value="1">כשר</option><option value="0">לא כשר</option></select>
+  <label for="fOption">אפשרויות</label><select id="fOption"><option value="">הכול</option><option>ישיבה במסעדה</option><option>איסוף עצמי</option><option>משלוחים</option></select>
+  <label for="fGeo">דיוק מיקום במפה</label><select id="fGeo"><option value="">כל רמות הדיוק</option><option value="exact">מדויק לפי כתובת</option><option value="approx">מקורב (אזור/מרכז עיר)</option><option value="missing">חסר מיקום במפה</option><option value="online">אונליין בלבד</option></select>
+  <label for="fRadius">מרחק ממני (דורש מיקום)</label><select id="fRadius"><option value="">ללא הגבלת מרחק</option><option value="1">עד 1 ק״מ</option><option value="3">עד 3 ק״מ</option><option value="5">עד 5 ק״מ</option><option value="10">עד 10 ק״מ</option><option value="25">עד 25 ק״מ</option></select>
   <div class="rowbtns"><button class="action ghost" id="clearFilters">נקה הכול</button><button class="action primary" id="applyFilters">הצגת תוצאות</button></div>
 </div></div>
 
-<div class="modal-bg" id="reportBg"><div class="modal filters" role="dialog" aria-modal="true"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
+<div class="modal-bg" id="reportBg"><div class="modal filters" role="dialog" aria-modal="true" aria-label="דיווח על מידע שגוי"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
   <h2 style="margin:0">דיווח על מידע שגוי</h2><p style="color:var(--muted)" id="reportPlace"></p>
-  <label>מה הבעיה?</label>
+  <label for="reportType">מה הבעיה?</label>
   <select id="reportType"><option>העסק נסגר לצמיתות</option><option>העסק סגור זמנית</option><option>כתובת שגויה</option><option>מיקום שגוי במפה</option><option>העסק אינו מכבד את הכרטיס הכחול</option><option>העסק אינו מכבד את הכרטיס הצהוב</option><option>העסק מכבד כרטיס נוסף</option><option>טלפון שגוי</option><option>אתר שגוי</option><option>עסק כפול</option><option>מידע אחר שגוי</option></select>
-  <label>הסבר (אופציונלי)</label>
+  <label for="reportNote">הסבר (אופציונלי)</label>
   <textarea id="reportNote" rows="3" maxlength="500" placeholder="מה ראיתם בפועל? למשל: הייתי בסניף ביום… והכרטיס לא כובד" style="width:100%;box-sizing:border-box"></textarea>
-  <label>מידע מתוקן (אופציונלי)</label>
+  <label for="reportFix">מידע מתוקן (אופציונלי)</label>
   <input id="reportFix" type="text" maxlength="200" placeholder="כתובת / טלפון / אתר נכונים, אם ידועים" style="width:100%;box-sizing:border-box">
   <p id="reportError" role="alert" style="color:#B91C1C;font-size:13px;display:none"></p>
   <div class="rowbtns"><button class="action ghost" id="cancelReport">ביטול</button><button class="action primary" id="sendReport">שמירה ופתיחת טופס שליחה ב-GitHub</button></div>
@@ -636,7 +697,7 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
 </div></div>
 
 <div class="compare-bar" id="compareBar"><span id="compareText" style="flex:1"></span><button id="compareOpen">השוואה</button><button id="compareClear" style="background:transparent;border:1px solid #fff">נקה</button></div>
-<section class="panel" id="aboutPanel"><div class="wrap">
+<section class="panel" id="aboutPanel" aria-label="אודות"><div class="wrap">
   <button class="panel-close" id="aboutClose">← חזרה למפה</button>
   <h2 style="margin-top:14px">אודות מפת חבר טעמים + חבר של קבע</h2>
   <p class="sub">מפה עצמאית של כל בתי העסק שמכבדים את חבר טעמים וחבר של קבע — למצוא במהירות, לסנן, ולנווט בלחיצה אחת.</p>
@@ -654,7 +715,7 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
   <div class="detail" id="qualityBox"></div>
   <p class="sub" id="localStats" style="margin-top:18px"></p>
 </div></section>
-<div class="modal-bg" id="compareBg"><div class="modal" role="dialog" aria-modal="true"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><h2 style="margin:0 0 12px">השוואת בתי עסק</h2><div id="compareContent" style="overflow-x:auto"></div><div class="small-actions"><button id="compareShare">העתקת קישור להשוואה</button><button id="compareClose">סגירה</button></div></div></div>
+<div class="modal-bg" id="compareBg"><div class="modal" role="dialog" aria-modal="true" aria-label="השוואת בתי עסק"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><h2 style="margin:0 0 12px">השוואת בתי עסק</h2><div id="compareContent" style="overflow-x:auto"></div><div class="small-actions"><button id="compareShare">העתקת קישור להשוואה</button><button id="compareClose">סגירה</button></div></div></div>
 
 <div class="modal-bg" id="settingsBg"><div class="modal" role="dialog" aria-modal="true" aria-label="הגדרות"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
   <h2 style="margin:0">הגדרות תצוגה ⚙️</h2>
@@ -678,7 +739,7 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
     <button class="switch" id="setMotion" role="switch" aria-checked="false" aria-label="צמצום אנימציות"></button></div>
   <div class="small-actions"><button id="settingsClose">סגירה</button></div>
 </div></div>
-<section class="panel" id="privacyPanel"><div class="wrap">
+<section class="panel" id="privacyPanel" aria-label="פרטיות"><div class="wrap">
   <button class="panel-close" id="privacyClose">← חזרה למפה</button>
   <h2 style="margin-top:14px">פרטיות</h2>
   <div class="detail">
@@ -689,7 +750,7 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
    <div class="row"><b>מפה:</b> אריחי מפה נטענים מ-OpenStreetMap, שמקבלים את כתובת ה-IP כחלק מהטעינה הרגילה.</div>
   </div>
 </div></section>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>if(typeof L==="undefined")document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
@@ -1154,7 +1215,7 @@ function setView(v){
  view=v;
  document.body.classList.toggle("panel-open",v==="discover"||v==="mine");if(v==="discover"||v==="mine")$("#toast").classList.remove("show");
  $("#aboutPanel").classList.remove("show");$("#privacyPanel").classList.remove("show");
- $$(".bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+ $$(".bottomnav button").forEach(b=>{const on=b.dataset.view===v;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  $("#discoverPanel").classList.toggle("show",v==="discover");
  $("#minePanel").classList.toggle("show",v==="mine");
  const sheet=$("#sheet");
@@ -1475,6 +1536,19 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloaded){reloaded=true;location.reload()}});
  navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
 }
+
+/* Phase 8: dialog focus management — focus in on open, trap Tab, restore on close */
+(function(){let opener=null;
+ const focusables=m=>{const all=[...m.querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')];const vis=all.filter(e=>e.getClientRects().length||e===document.activeElement);return vis.length?vis:all};
+ new MutationObserver(muts=>{for(const mu of muts){const bg=mu.target;if(!bg.classList||!bg.classList.contains("modal-bg"))continue;
+   if(bg.classList.contains("show")){opener=document.activeElement;const f=focusables(bg);const t=f.find(e=>!e.classList.contains("modal-x"))||f[0];if(t)setTimeout(()=>t.focus(),30)}
+   else if(opener&&document.contains(opener)){opener.focus();opener=null}}})
+  .observe(document.body,{attributes:true,attributeFilter:["class"],subtree:true});
+ document.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const bg=document.querySelector(".modal-bg.show");if(!bg)return;
+  const f=focusables(bg);if(!f.length)return;const first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+})();
 </script>
 </body>
 </html>
