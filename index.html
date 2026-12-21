@@ -664,6 +664,36 @@ html[data-theme="dark"]{--muted:#c7d6ea}
  body.compare-on .search-area{bottom:calc(136px + env(safe-area-inset-bottom))}
  body.compare-on #backViewBtn{bottom:calc(188px + env(safe-area-inset-bottom))}
 }
+/* ===== uxfix3: place actions fully visible on first open + toast never covers map buttons ===== */
+/* Root cause: tall banner/hero + 92dvh cap + 18px entry slide pushed the secondary
+   action row past the modal's visible edge on first open. Compact the place header,
+   use nearly the full viewport height, and drop the vertical slide. */
+#placeBg .modal{max-height:calc(100dvh - 12px);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+#placeBg.show .modal{animation:uxfix3fade .18s ease}
+@keyframes uxfix3fade{from{opacity:.6}to{opacity:1}}
+.place-banner{height:56px;font-size:30px;margin-bottom:10px}
+.place-hero .cat-ico{width:48px;height:48px;font-size:24px;border-radius:15px}
+.place-hero h2{font-size:21px}
+#placeContent .tags{margin-top:10px!important}
+#placeContent .actions{margin:12px 0 8px}
+.place-secondary{margin:0 0 10px}
+@media(min-width:900px){
+ #placeBg .modal{max-height:calc(100dvh - 32px)}
+ .place-banner{height:60px;font-size:32px}
+}
+@media(max-width:1099px) and (max-height:500px){.place-banner{display:none}}
+/* Toast sits above the "search this area" / "back to previous view" buttons
+   (mobile they shared bottom:144px and overlapped exactly). positionToast()
+   also raises it dynamically above whichever button is currently visible. */
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(max-width:1099px){
+ .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
+ body.compare-on .toast{bottom:calc(284px + env(safe-area-inset-bottom))}
+}
+@media(max-width:1099px) and (max-height:500px){
+ .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
+ body.compare-on .toast{bottom:calc(244px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -905,12 +935,19 @@ function setMapLayer(name){
  const sel=$("#setLayer");if(sel)sel.value=name;
 }
 let _prevView=null;
-function savePrevView(){try{const c=map.getCenter();_prevView={lat:c.lat,lng:c.lng,z:map.getZoom()};const b=$("#backViewBtn");if(b)b.style.display="block"}catch(e){}}
+function savePrevView(){try{const c=map.getCenter();_prevView={lat:c.lat,lng:c.lng,z:map.getZoom()};const b=$("#backViewBtn");if(b){b.style.display="block";positionToast()}}catch(e){}}
 function flyTo(ll,z){savePrevView();settings.reduceMotion?map.setView(ll,z):map.flyTo(ll,z,{duration:.8})}
 function flyBounds(b){savePrevView();settings.reduceMotion?map.fitBounds(b):map.flyToBounds(b)}
 const markerLayer=L.layerGroup().addTo(map);const yellowLayer=L.layerGroup().addTo(map);
 let userMarker=null;
-function toast(msg){const t=$("#toast");clearTimeout(t._h);if(document.body.classList.contains("panel-open")){t.classList.remove("show");return}t.textContent=msg;t.classList.add("show");t._h=setTimeout(()=>{t.classList.remove("show");t.textContent=""},2600)}
+function positionToast(){const t=$("#toast");if(!t||!t.classList.contains("show"))return;
+ /* raise the toast above any visible centred map button so it never covers it, even briefly */
+ let top=Infinity;
+ for(const sel of["#searchAreaBtn","#backViewBtn"]){const b=$(sel);if(!b)continue;
+  const vis=b.classList.contains("show")||b.style.display==="block";
+  if(vis){const r=b.getBoundingClientRect();if(r.height>0)top=Math.min(top,r.top)}}
+ t.style.bottom=isFinite(top)?Math.max(12,window.innerHeight-top+12)+"px":""}
+function toast(msg){const t=$("#toast");clearTimeout(t._h);if(document.body.classList.contains("panel-open")){t.classList.remove("show");return}t.textContent=msg;t.classList.add("show");positionToast();t._h=setTimeout(()=>{t.classList.remove("show");t.textContent="";t.style.bottom=""},2600)}
 $("#toast").addEventListener("click",()=>{const t=$("#toast");clearTimeout(t._h);t.classList.remove("show");t.textContent=""});
 function distKm(a,b){const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function distText(p){if(!userPos)return"";const d=distKm(userPos,p);
@@ -949,23 +986,41 @@ function expandQuery(q){const words=normQ(q).split(/\s+/).filter(Boolean);const 
  return[...new Set(out)]}
 let searchTokens=new Map();
 function tokenHit(tokens,w,allowLev=true){
+ /* numbers match whole tokens only: "24" must not match 248 / 240 in addresses or phones */
+ if(/^\d+$/.test(w))return tokens.includes(w);
  for(const h of tokens){if(h===w||h.startsWith(w)||(w.length>=4&&h.includes(w)))return true}
  /* Hebrew 4-letter words are too easily confused by edit-distance 1 (פיצה/פינה) */
  const minLev=/[\u05D0-\u05EA]/.test(w)?5:4;
  if(allowLev&&w.length>=minLev)for(const h of tokens){if(Math.abs(h.length-w.length)<=1&&lev(h,w)<=1)return true}
  return false}
-let _fqCache={q:null,nq:"",words:[],syn:false};
+let _fqCache={q:null,nq:"",words:[],syn:false,phrase:null};
 function fuzzyHit(hay,q,id){
- if(_fqCache.q!==q){const nq0=normQ(q);_fqCache={q,nq:nq0,words:nq0.split(/\s+/).filter(Boolean),syn:nq0.split(/\s+/).some(w=>SYN_N[w])}}
+ if(_fqCache.q!==q){const nq0=normQ(q);const words0=nq0.split(/\s+/).filter(Boolean);
+  /* exact-phrase priority: a multi-word brand-like query (digit or Latin, e.g. "24 Ice",
+     "fox home", "ice cube") that literally appears in some name/chain matches only those
+     businesses — synonyms must not widen it ("ice"->גלידריה pulled in unrelated places) */
+  let phrase=null;
+  if(words0.length>=2&&/[\da-z]/.test(nq0)&&typeof places!=="undefined"&&places.length){
+   const hits=new Set();
+   for(const p of places){if((p._nn||"").includes(nq0)||(p._nc||"").includes(nq0))hits.add(p.id)}
+   if(hits.size)phrase=hits}
+  _fqCache={q,nq:nq0,words:words0,syn:words0.some(w=>SYN_N[w]),phrase}}
  const nq=_fqCache.nq;if(!nq)return true;
+ if(_fqCache.phrase)return id!=null&&_fqCache.phrase.has(id);
  const tokens=(id!=null&&searchTokens.get(id))||hay.split(/\s+/);
  const words=_fqCache.words;
- /* synonym/transliteration is authoritative: "נייק" must match NIKE only, not fuzzy Hebrew lookalikes */
- if(_fqCache.syn)return words.every(w=>{const syn=SYN_N[w];
-  return syn?syn.split(/\s+/).every(sw=>tokenHit(tokens,sw,false)):tokenHit(tokens,w,false)});
+ /* single-word synonym/transliteration is authoritative: "נייק" must match NIKE only,
+    not fuzzy Hebrew lookalikes; "ice" alone still means גלידריה */
+ if(words.length===1&&_fqCache.syn){const syn=SYN_N[words[0]];
+  return syn?syn.split(/\s+/).every(sw=>tokenHit(tokens,sw,false)):tokenHit(tokens,words[0],false)}
  if(nq.length>=3&&hay.includes(nq))return true;
+ /* multi-word: each word matches literally OR via its synonym — authoritative synonyms
+    broke real phrases ("בית קפה", "fox home" returned 0) */
+ const literalOnly=/\d/.test(nq); /* digit queries are brand/address-like: no synonym widening */
  return words.every(w=>{
   if(tokenHit(tokens,w,true))return true;
+  const syn=!literalOnly&&SYN_N[w];
+  if(syn&&syn.split(/\s+/).every(sw=>tokenHit(tokens,sw,false)))return true;
   /* spelling variation: drop doubled yod/vav */
   const relaxed=w.replace(/יי/g,"י").replace(/וו/g,"ו");
   return relaxed!==w&&tokenHit(tokens,relaxed,false);
@@ -1072,7 +1127,10 @@ function sorted(list){
  const arr=[...list];const q=normQ($("#search").value.trim());
  if(q){const qs=[q,...expandQuery(q)];const scores=new Map();const dists=userPos?new Map(arr.map(p=>[p.id,hasMapPin(p)?distKm(userPos,p):Infinity])):null;
   for(const p of arr){const n=p._nn||normQ(p.name),c=p._nc||normQ(p.chain||""),ci=p._nci||normQ(p.city||""),cat=p._ncat||normQ(p.category||"");
-   scores.set(p.id,qs.some(x=>n===x||c===x)?0:qs.some(x=>n.startsWith(x)||c.startsWith(x))?1:qs.some(x=>n.includes(x))?2:qs.some(x=>c.includes(x))?3:qs.some(x=>ci.includes(x))?4:qs.some(x=>cat.includes(x))?5:6)}
+   /* full-phrase matches rank first; a single shared word (בית in בית הפנקייק) must not
+      outrank an exact category/phrase match (בית קפה) */
+   const multi=q.includes(" ");
+   scores.set(p.id,n===q||c===q?0:multi&&(n.includes(q)||c.includes(q))?1:multi&&(cat===q||ci===q)?2:qs.some(x=>n===x||c===x)?3:qs.some(x=>n.startsWith(x)||c.startsWith(x))?4:qs.some(x=>n.includes(x))?5:qs.some(x=>c.includes(x))?6:qs.some(x=>ci.includes(x))?7:qs.some(x=>cat.includes(x))?8:9)}
   arr.sort((a,b)=>scores.get(a.id)-scores.get(b.id)||(dists?dists.get(a.id)-dists.get(b.id):disp(a.name)<disp(b.name)?-1:disp(a.name)>disp(b.name)?1:0));return arr}
  if($("#sortSel").value==="name"||!userPos)arr.sort((a,b)=>disp(a.name)<disp(b.name)?-1:disp(a.name)>disp(b.name)?1:0);
  else{const d=new Map(arr.map(p=>[p.id,hasMapPin(p)?distKm(userPos,p):Infinity]));arr.sort((a,b)=>d.get(a.id)-d.get(b.id)||(disp(a.name)<disp(b.name)?-1:1))}
@@ -1149,7 +1207,15 @@ function applyFilters(announce){
 }
 function toggleFav(id){
  favorites.has(id)?favorites.delete(id):favorites.add(id);saveFavs();
- const _st=$("#list").scrollTop;renderList();$("#list").scrollTop=_st;if(view==="mine")renderMine();
+ /* recompute the filtered set (not just re-render): with the favorites chip active the
+    stale `filtered` array kept removed places and the old count on screen */
+ const _st=$("#list").scrollTop,_lim=listLimit;
+ applyFilters();
+ if(listLimit<_lim){listLimit=_lim;renderList()}
+ $("#list").scrollTop=_st;
+ if(view==="mine")renderMine();
+ const pf=$("#placeFav");
+ if(pf&&location.hash==="#place="+id){const f=favorites.has(id);pf.textContent=f?"❤️":"🤍";pf.classList.toggle("on",f)}
  toast(favorites.has(id)?"נוסף למקומות שלי ❤️":"הוסר מהמועדפים");
 }
 function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+cleanAddress(p))}
@@ -1553,7 +1619,7 @@ let mapMovedOnce=false;
 map.on("moveend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(()=>{
  renderMarkers();
  if(view==="map"&&areaOnly)renderList();
- if(mapMovedOnce&&!areaOnly&&view==="map")$("#searchAreaBtn").classList.add("show");
+ if(mapMovedOnce&&!areaOnly&&view==="map"){$("#searchAreaBtn").classList.add("show");positionToast()}
  mapMovedOnce=true;
 },180)});
 $("#searchAreaBtn").onclick=()=>{areaOnly=true;$("#areaBtn").setAttribute("aria-pressed","true");
