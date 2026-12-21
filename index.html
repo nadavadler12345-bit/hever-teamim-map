@@ -801,6 +801,7 @@ html[data-theme="dark"] .way-dist{color:#9cc4ff;background:#17304f;border-color:
   <nav class="chips" id="chips" aria-label="סינונים מהירים"></nav>
   <div class="active-chips" id="activeChips" aria-label="מסננים פעילים"></div>
   <div class="nl-note" id="nlNote" role="status"></div>
+  <div class="nl-note" id="fitNote" role="status"></div>
   <div class="toolbar" role="toolbar" aria-label="כלים">
     <button class="tool" id="darkBtn" aria-pressed="false">🌙 מצב כהה</button>
     <button class="tool" id="surpriseBtn">🎲 הפתיעו אותי</button>
@@ -1393,7 +1394,9 @@ function bindCards(root){
   if(rte){e.stopPropagation();toggleRoute(+rte.dataset.route);return}
   const cmp=e.target.closest("[data-cmp]");
   if(cmp){e.stopPropagation();toggleCompare(+cmp.dataset.cmp);syncCompareUI(+cmp.dataset.cmp);return}
-  openPlace(+el.dataset.place);
+  const _p=byId.get(+el.dataset.place);openPlace(+el.dataset.place);
+  /* Clicking a result outside the framed (primary-cluster) area focuses it. */
+  if(_p&&hasMapPin(_p)&&view==="map"&&!map.getBounds().contains([_p.lat,_p.lng]))flyTo([_p.lat,_p.lng],15);
  }));
 }
 function didYouMean(){
@@ -1456,10 +1459,40 @@ let _fitTimer=null,_fitSig=null,_autoFocused=false,_autoFitMove=false;
 function cancelAutoFit(){if(_fitTimer){clearTimeout(_fitTimer);_fitTimer=null}}
 function _fitSigNow(){const q=$("#search").value.trim();
  return [q,cardFilter,activeChip,F.city,F.cat,F.cui,F.kos,F.opt,F.geo,nlActive().map(x=>x.key+"="+x.value).join(",")].join("|")}
+/* Primary geographic cluster: a few results whose address text mentions a
+   second branch can sit 100+ km from the rest and stretch fitBounds to the
+   whole country (live v37: "קרית ביאליק" 81 results, 4 outliers, ~365 km).
+   Frame only the core around the median point when it clearly dominates;
+   results themselves are never removed. Conservative guards:
+   - fewer than 8 pins: frame all (1-2 result edge cases unchanged);
+   - core = pins within 25 km of the median lat/lng (median, not mean, so
+     outliers cannot drag the centre);
+   - core must hold >=70% of pins (two similar-size clusters / genuinely
+     nationwide spread keep framing everything);
+   - at least half the outside pins must be >50 km away (a regional spread
+     of 25-45 km is legitimate and keeps framing everything). */
+function _primaryCluster(pins){
+ if(pins.length<8)return{core:pins,outside:0};
+ const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+ const mLat=med(pins.map(p=>p.lat)),mLng=med(pins.map(p=>p.lng));
+ const core=[],out=[];
+ for(const p of pins){const d=Math.hypot((p.lat-mLat)*111,(p.lng-mLng)*94);(d<=25?core:out).push(p);p._fitD=d}
+ if(!out.length||core.length<8||core.length/pins.length<0.7)return{core:pins,outside:0};
+ const far=out.filter(p=>p._fitD>50).length;
+ if(far<out.length*0.5)return{core:pins,outside:0};
+ return{core,outside:out.length};
+}
+function _setFitNote(outside){
+ const el=$("#fitNote");if(!el)return;
+ el.classList.toggle("show",outside>0);
+ el.textContent=outside>0?"המפה ממוקדת באזור העיקרי של התוצאות — "+placesText(outside)+" נוספות מחוץ לאזור המוצג נשארות ברשימה; לחיצה על תוצאה תמקד את המפה אליה.":"";
+}
 function _doFitToResults(){
- if(areaOnly||F.rad||(view!=="map"&&view!=="list"))return;
- const pins=filtered.filter(hasMapPin);
- if(!pins.length)return; /* no results: leave the map where it is */
+ if(areaOnly||F.rad||(view!=="map"&&view!=="list")){_setFitNote(0);return}
+ const allPins=filtered.filter(hasMapPin);
+ if(!allPins.length){_setFitNote(0);return} /* no results: leave the map where it is */
+ const{core:pins,outside}=_primaryCluster(allPins);
+ _setFitNote(outside);
  try{map.invalidateSize()}catch(e){}
  const b=L.latLngBounds(pins.map(p=>[p.lat,p.lng]));
  const span=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest());
@@ -1479,9 +1512,9 @@ function scheduleFitToResults(force){
  const sig=_fitSigNow();
  /* Skipped states must not consume the signature: otherwise turning
     areaOnly/radius off with the same query would never re-fit (live bug). */
- if(areaOnly||F.rad){cancelAutoFit();_fitSig=null;return}
+ if(areaOnly||F.rad){cancelAutoFit();_fitSig=null;_setFitNote(0);return}
  const active=q.length>=2||F.city||F.cat||F.cui||F.kos!==""||F.opt||F.geo||activeChip!=="all"||nlActive().length>0;
- if(!active){cancelAutoFit();_fitSig=sig;
+ if(!active){cancelAutoFit();_fitSig=sig;_setFitNote(0);
   if(_autoFocused){_autoFocused=false;_autoFitMove=true;
    settings.reduceMotion?map.setView([31.9,34.95],8):map.flyTo([31.9,34.95],8,{duration:.8})}
   return}
