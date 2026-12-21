@@ -10,10 +10,14 @@
 <meta property="og:title" content="מפת חבר טעמים">
 <meta property="og:description" content="כל 1,606 המקומות שמכבדים את הכרטיס הכחול של חבר טעמים — על מפה אחת. חפשו, סננו, נווטו.">
 <meta property="og:url" content="https://nadavadler12345-bit.github.io/hever-teamim-map/">
-<meta property="og:image" content="https://nadavadler12345-bit.github.io/hever-teamim-map/og.svg">
+<meta property="og:image" content="https://nadavadler12345-bit.github.io/hever-teamim-map/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b5fff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--blue:#0b5fff;--blue2:#00a3ff;--ink:#10233f;--muted:#64748f;--bg:#f6f8fc;--card:#fff;--line:#e3eaf4;--green:#0a9d58;--orange:#f59e0b;--red:#ef4444;--radius:18px;--shadow:0 10px 30px rgba(16,35,63,.14)}
@@ -110,6 +114,33 @@ input,select{font:inherit}
 .loading p{color:var(--muted)}
 .spinner{width:34px;height:34px;border:4px solid #d7e6ff;border-top-color:var(--blue);border-radius:50%;margin:18px auto;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+:root{--focus:#005fcc}
+html[data-theme="dark"]{--ink:#e8eef7;--muted:#a7b6ca;--bg:#0e1622;--card:#16222f;--line:#2a3a4d;--shadow:0 10px 30px rgba(0,0,0,.45)}
+html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
+html[data-theme="dark"] .leaflet-tile{filter:brightness(.75) invert(.92) hue-rotate(180deg) saturate(.7)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.toolbar{display:flex;gap:7px;overflow-x:auto;padding:7px 2px 2px;scrollbar-width:none}.toolbar::-webkit-scrollbar{display:none}
+.tool{flex:0 0 auto;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(16,35,63,.08)}
+html[data-theme="dark"] .tool{background:var(--card)}
+.tool[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ac{position:relative}.ac-list{position:absolute;top:calc(100% + 6px);right:0;left:0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;z-index:50;display:none}
+.ac-list.show{display:block}.ac-list button{display:flex;width:100%;gap:8px;align-items:center;padding:12px 14px;text-align:right;border-bottom:1px solid var(--line);font-size:14.5px}
+.ac-list button:last-child{border-bottom:0}.ac-list small{color:var(--muted)}
+.active-chips{display:none;gap:6px;flex-wrap:wrap;padding:8px 2px 0}.active-chips.show{display:flex}
+.achip{background:#eaf2ff;color:var(--blue);border:1px solid #c9defc;border-radius:999px;padding:5px 6px 5px 11px;font-size:12.5px;font-weight:750;display:inline-flex;gap:6px;align-items:center}
+.achip button{background:#fff;border-radius:50%;width:19px;height:19px;line-height:1;font-size:12px;color:var(--blue)}
+html[data-theme="dark"] .achip{background:#17304f;color:#bcd7ff}
+.compare-bar{position:fixed;z-index:1150;right:12px;left:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:560px;margin:auto;background:var(--ink);color:#fff;border-radius:18px;padding:11px 14px;display:none;align-items:center;gap:10px;box-shadow:var(--shadow)}
+.compare-bar.show{display:flex}.compare-bar button{background:var(--blue);color:#fff;border-radius:12px;padding:9px 14px;font-weight:800}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13.5px}.cmp-table th,.cmp-table td{border:1px solid var(--line);padding:9px;text-align:right;vertical-align:top}
+.cluster-pin{background:var(--blue);color:#fff;border:2.5px solid #fff;border-radius:50%;display:grid;place-items:center;font-weight:850;box-shadow:0 4px 14px rgba(11,95,255,.4)}
+.intro{background:linear-gradient(135deg,#eaf2ff,#f3fbff);border:1px solid #d3e4fd;border-radius:18px;padding:14px 16px;margin-bottom:12px;line-height:1.6;font-size:14px}
+html[data-theme="dark"] .intro{background:#14273d;border-color:#27405e}
+.sentinel{height:8px}
+@media(min-width:900px){.compare-bar{right:16px;left:auto;width:420px;margin:0}}
 @media(min-width:900px){
  .sheet{right:auto;width:420px;left:16px;bottom:16px;border-radius:24px;height:calc(100dvh - 190px)}
  .sheet.open,.sheet.full{height:calc(100dvh - 190px)}
@@ -132,10 +163,19 @@ input,select{font:inherit}
     <button class="icon-btn" id="shareBtn" aria-label="שתפו את המפה" title="שתפו את המפה">↗</button>
   </div>
   <div class="searchrow">
-    <label class="search">🔎<input id="search" type="search" placeholder="חיפוש שם, עיר, כתובת או קטגוריה…" autocomplete="off"></label>
+    <div class="ac" style="flex:1"><label class="search" style="height:100%">🔎<input id="search" type="search" placeholder="חיפוש שם, עיר, כתובת או סוג אוכל…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="acList"></label><div class="ac-list" id="acList" role="listbox"></div></div>
     <button class="filter-btn" id="filterBtn">סינון</button>
   </div>
   <nav class="chips" id="chips" aria-label="סינונים מהירים"></nav>
+  <div class="active-chips" id="activeChips" aria-label="מסננים פעילים"></div>
+  <div class="toolbar" role="toolbar" aria-label="כלים">
+    <button class="tool" id="surpriseBtn">🎲 הפתיעו אותי</button>
+    <button class="tool" id="areaBtn" aria-pressed="false">🗺️ חיפוש באזור המפה</button>
+    <button class="tool" id="clusterBtn" aria-pressed="false" title="קיבוץ נקודות קרובות (כבוי כברירת מחדל)">🧩 תצוגה מקובצת</button>
+    <button class="tool" id="darkBtn" aria-pressed="false">🌙 מצב כהה</button>
+    <button class="tool" id="aboutBtn">ℹ️ אודות</button>
+    <button class="tool" id="suggestBtn">➕ הציעו עסק חסר</button>
+  </div>
 </header>
 
 <button class="locate" id="locateBtn" aria-label="קרוב אליי" title="קרוב אליי">◎</button>
@@ -182,9 +222,27 @@ input,select{font:inherit}
   <label>מה הבעיה?</label>
   <select id="reportType"><option>העסק נסגר</option><option>כתובת שגויה</option><option>מידע לא מעודכן</option><option>העסק אינו מכבד את ההטבה</option><option>אחר</option></select>
   <div class="rowbtns"><button class="action ghost" id="cancelReport">ביטול</button><button class="action primary" id="sendReport">שמירת דיווח</button></div>
-  <p style="color:var(--muted);font-size:13px;line-height:1.6">הדיווח נשמר במכשיר שלכם ב״המקומות שלי״. מומלץ לוודא מול בית העסק לפני הגעה.</p>
+  <p style="color:var(--muted);font-size:13px;line-height:1.6">הדיווח נשמר במכשיר שלכם וייפתח טופס דיווח מוכן במאגר הפרויקט לשליחה למנהל האתר. מומלץ לוודא מול בית העסק לפני הגעה.</p>
 </div></div>
 
+<div class="compare-bar" id="compareBar"><span id="compareText" style="flex:1"></span><button id="compareOpen">השוואה</button><button id="compareClear" style="background:transparent;border:1px solid #fff">נקה</button></div>
+<section class="panel" id="aboutPanel"><div class="wrap">
+  <button class="tool" id="aboutClose">← חזרה למפה</button>
+  <h2 style="margin-top:14px">אודות מפת חבר טעמים</h2>
+  <p class="sub">מפה עצמאית של כל בתי העסק שמכבדים את הכרטיס הכחול ״חבר טעמים״ — כדי למצוא במהירות מקום לאכול בו, לסנן לפי כשרות וסוג אוכל, ולנווט בלחיצה אחת.</p>
+  <div class="detail">
+   <div class="row"><b>מקור הנתונים:</b> הרשימה הרשמית באתר חבר (hvr.co.il), נאספה ב-19.12.2026. 1,606 סניפים ב-208 ערים.</div>
+   <div class="row"><b>עדכון אחרון:</b> 19.12.2026. פרטים כמו טלפון ושעות פתיחה אינם ברשימה הרשמית ולכן מוצגים כ״לא זמין״ — לדירוגים, תמונות ושעות עדכניות יש קישור ל-Google Maps בכל כרטיס.</div>
+   <div class="row"><b>מיקומים:</b> 1,141 סניפים ממוקמים לפי כתובת מדויקת; השאר במיקום מקורב ומסומנים ככאלה. הכתובת היא הקובעת לניווט.</div>
+   <div class="row"><b>הבהרה:</b> זהו מיזם עצמאי של משתמש, לא שירות רשמי של מועדון חבר. אין שיוך או חסות. מומלץ לוודא מול בית העסק שההטבה בתוקף לפני הגעה.</div>
+   <div class="row"><b>פרטיות:</b> מועדפים ודיווחים נשמרים במכשיר שלכם בלבד. אין מעקב ואין שליחת נתונים אישיים.</div>
+  </div>
+  <h3 class="sec">יצירת קשר ודיווחים</h3>
+  <p class="sub">מצאתם טעות או עסק חסר? דווחו דרך כפתור הדיווח בכרטיס העסק, או פתחו פנייה במאגר הפרויקט:</p>
+  <a class="action primary" style="max-width:340px" target="_blank" rel="noopener" href="https://github.com/nadavadler12345-bit/hever-teamim-map/issues/new?title=%D7%A4%D7%A0%D7%99%D7%99%D7%94%20%D7%9E%D7%90%D7%AA%D7%A8%20%D7%9E%D7%A4%D7%AA%20%D7%97%D7%91%D7%A8%20%D7%98%D7%A2%D7%9E%D7%99%D7%9D">פתיחת פנייה</a>
+  <p class="sub" id="localStats" style="margin-top:18px"></p>
+</div></section>
+<div class="modal-bg" id="compareBg"><div class="modal" role="dialog" aria-modal="true"><div class="grab"></div><h2 style="margin:0 0 12px">השוואת בתי עסק</h2><div id="compareContent" style="overflow-x:auto"></div><div class="small-actions"><button id="compareClose">סגירה</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -199,8 +257,12 @@ const CAT_STYLE=[
  [/בריאות|משק/,"🥗","#e7f7ee"],[/מסעדה/,"🍽️","#eaf2ff"]];
 const catStyle=c=>{for(const[r,i,b]of CAT_STYLE)if(r.test(c))return[i,b];return["📍","#eef2f7"]};
 const catColor=c=>{const s=catStyle(c)[1];return{"#f3e8ff":"#9333ea","#fff1e0":"#d97706","#ffe7f1":"#db2777","#fff4d6":"#ca8a04","#ffe9e9":"#dc2626","#e9f7ee":"#059669","#e6f9f0":"#0d9488","#ffeee0":"#ea580c","#e8eefc":"#4f46e5","#e7f7ee":"#16a34a","#eaf2ff":"#0b5fff"}[s]||"#64748b"};
-let places=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=80,view="map";
+let places=[],filtered=[],markers=new Map(),userPos=null,activeChip="all",reportId=null,listLimit=60,view="map";
 let favorites=new Set(JSON.parse(localStorage.getItem("hever-favorites")||"[]"));
+let compareSet=new Set(JSON.parse(localStorage.getItem("hever-compare")||"[]"));
+let clusterMode=false,areaOnly=false,searchIndex=new Map(),acItems=[];
+const REPO="https://github.com/nadavadler12345-bit/hever-teamim-map";
+const UPDATED="19.12.2026";
 let reports=JSON.parse(localStorage.getItem("hever-reports")||"[]");
 const map=L.map("map",{zoomControl:false,renderer:L.canvas({padding:.4})}).setView([31.9,34.95],8);
 L.control.zoom({position:"topleft"}).addTo(map);
@@ -213,7 +275,7 @@ function distText(p){if(!userPos)return"";const d=distKm(userPos,p);return d<1?M
 function saveFavs(){localStorage.setItem("hever-favorites",JSON.stringify([...favorites]))}
 function matches(p){
  const q=$("#search").value.trim().toLowerCase();
- if(q&&![p.name,p.city,p.address,p.category,...(p.cuisines||[])].join(" ").toLowerCase().includes(q))return false;
+ if(q&&!(searchIndex.get(p.id)||"").includes(q))return false;
  if(activeChip==="kosher"&&!p.kosher)return false;
  if(activeChip==="nonkosher"&&p.kosher)return false;
  if(activeChip==="delivery"&&!p.options.includes("משלוחים"))return false;
@@ -228,21 +290,44 @@ function matches(p){
  if(opt&&!p.options.includes(opt))return false;
  return true;
 }
+function markerFor(p){
+ let m=markers.get(p.id);
+ if(!m){m=L.circleMarker([p.lat,p.lng],{radius:5,color:"#fff",weight:1.6,fillColor:catColor(p.category),fillOpacity:.95});
+  m.on("click",()=>openPlace(p.id));markers.set(p.id,m)}
+ return m;
+}
+const clusterLayer=L.layerGroup();
 function renderMarkers(){
- markerLayer.clearLayers();markers.clear();
  const z=map.getZoom(),r=z>=15?8:z>=13?6.5:z>=11?5:4;
+ if(clusterMode&&z<15){
+  markerLayer.clearLayers();clusterLayer.clearLayers();
+  if(!map.hasLayer(clusterLayer))clusterLayer.addTo(map);
+  const cell=z>=12?0.02:z>=10?0.05:0.12,groups=new Map();
+  for(const p of filtered){const k=Math.floor(p.lat/cell)+":"+Math.floor(p.lng/cell);
+   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
+  for(const g of groups.values()){
+   if(g.length===1){markerFor(g[0]).setRadius(r).addTo(clusterLayer);continue}
+   const la=g.reduce((a,p)=>a+p.lat,0)/g.length,lo=g.reduce((a,p)=>a+p.lng,0)/g.length;
+   const size=g.length>99?52:g.length>29?46:40;
+   L.marker([la,lo],{icon:L.divIcon({className:"",html:`<div class="cluster-pin" style="width:${size}px;height:${size}px">${g.length}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]})})
+    .on("click",()=>map.flyToBounds(L.latLngBounds(g.map(p=>[p.lat,p.lng])).pad(.15))).addTo(clusterLayer);
+  }
+  return;
+ }
+ if(map.hasLayer(clusterLayer)){clusterLayer.clearLayers();map.removeLayer(clusterLayer)}
+ const want=new Set(filtered.map(p=>p.id)),bounds=map.getBounds().pad(.25);
+ markerLayer.eachLayer(m=>{if(!want.has(m._pid))markerLayer.removeLayer(m)});
  for(const p of filtered){
-  const m=L.circleMarker([p.lat,p.lng],{radius:r,color:"#fff",weight:1.6,fillColor:catColor(p.category),fillOpacity:.95});
-  m.on("click",()=>openPlace(p.id));
-  if(z>=15)m.bindTooltip(esc(p.name),{permanent:true,direction:"top",offset:[0,-8],className:"place-label"});
-  m.addTo(markerLayer);markers.set(p.id,m);
+  const m=markerFor(p);m._pid=p.id;m.setRadius(r);
+  if(!markerLayer.hasLayer(m))m.addTo(markerLayer);
+  if(z>=15&&bounds.contains([p.lat,p.lng])){if(!m.getTooltip())m.bindTooltip(esc(p.name),{permanent:true,direction:"top",offset:[0,-8],className:"place-label"})}
+  else if(m.getTooltip())m.unbindTooltip();
  }
 }
 function visiblePlaces(){
- if(view==="list"||$("#search").value.trim()||activeChip!=="all")return filtered;
- const b=map.getBounds().pad(-0.05);
- const inside=filtered.filter(p=>b.contains([p.lat,p.lng]));
- return inside.length?inside:filtered;
+ if(view==="list")return filtered;
+ if(areaOnly||(!$("#search").value.trim()&&activeChip==="all")){const b=map.getBounds().pad(-0.02);const inside=filtered.filter(p=>b.contains([p.lat,p.lng]));return inside.length?inside:filtered}
+ return filtered;
 }
 function sorted(list){
  const arr=[...list];
@@ -271,13 +356,16 @@ function renderList(){
  $("#listTitle").textContent=view==="list"?"כל התוצאות":"מקומות באזור";
  $("#listCount").textContent=list.length.toLocaleString("he-IL")+" מקומות";
  const shown=list.slice(0,listLimit);
- $("#list").innerHTML=shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
-  :`<div class="empty">לא נמצאו מקומות שמתאימים לחיפוש 😕<br>נסו לנקות מסננים או להתרחק במפה.</div>`;
+ $("#list").innerHTML=(view==="map"&&!$("#search").value.trim()?`<div class="intro">כל בתי העסק שמכבדים את הכרטיס הכחול, על מפה אחת. חפשו, סננו לפי כשרות וסוג אוכל, או לחצו על נקודה במפה.</div>`:"")
+  +(shown.length?shown.map(cardHTML).join("")+(list.length>listLimit?`<div class="sentinel" id="listSentinel"></div><button class="action secondary" id="moreBtn" style="width:100%">הצגת עוד מקומות (${(list.length-listLimit).toLocaleString("he-IL")})</button>`:"")
+  :`<div class="empty">לא נמצאו מקומות שמתאימים לחיפוש 😕<br>נסו לנקות מסננים או להתרחק במפה.</div>`);
  bindCards($("#list"));
- const more=$("#moreBtn");if(more)more.onclick=()=>{listLimit+=120;renderList()};
+ const more=$("#moreBtn");if(more)more.onclick=()=>{listLimit+=90;renderList()};
+ const sen=$("#listSentinel");
+ if(sen&&window.IntersectionObserver){const ob=new IntersectionObserver(es=>{if(es[0].isIntersecting){ob.disconnect();listLimit+=90;renderList()}},{root:$("#list")});ob.observe(sen)}
 }
 function applyFilters(announce){
- filtered=places.filter(matches);listLimit=80;
+ filtered=places.filter(matches);listLimit=60;
  renderMarkers();renderList();
  $("#filterCount").textContent=filtered.length.toLocaleString("he-IL")+" תוצאות מתאימות";
  if(announce)toast(filtered.length.toLocaleString("he-IL")+" מקומות נמצאו");
@@ -307,17 +395,20 @@ function openPlace(id){
   </div>
   <div class="detail">
    <div class="row"><b>כתובת:</b> ${esc(p.full_address)}${p.geo_accuracy!=="exact"?' <span style="color:var(--muted)">(הסיכה במיקום מקורב — הכתובת היא הקובעת לניווט)</span>':""}</div>
-   <div class="row"><b>הטבה:</b> מכבד את הכרטיס הכחול ״חבר טעמים״</div>
+   <div class="row"><b>הטבה:</b> מכבד את הכרטיס הכחול ״חבר טעמים״ (לפי הרשימה הרשמית)</div>
+   <div class="row"><b>טלפון:</b> לא זמין ברשימה הרשמית · <b>שעות פתיחה:</b> לא זמין — בדקו ב-Google Maps</div>
+   <div class="row"><b>מקור:</b> hvr.co.il · <b>עודכן:</b> ${UPDATED} · <b>מזהה סניף:</b> ${p.id}</div>
    ${p.notes?`<div class="row"><b>הערות:</b> ${esc(p.notes)}</div>`:""}
   </div>
-  <div class="small-actions"><button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
+  <div class="small-actions"><button id="compareBtn">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה"}</button><button id="reportBtn">⚠️ דיווח על מידע שגוי</button><button id="closePlace">סגירה</button></div>
   <p style="color:var(--muted);font-size:12.5px;line-height:1.6">מקור: הרשימה הרשמית ב-hvr.co.il, עודכן 19.12.2026. מומלץ לוודא מול בית העסק לפני הגעה.</p>`;
  $("#placeBg").classList.add("show");
  $("#placeFav").onclick=()=>{toggleFav(id);openPlace(id)};
- $("#closePlace").onclick=()=>$("#placeBg").classList.remove("show");
- $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+", "+p.full_address,location.origin+location.pathname+"?place="+p.id);
+ $("#closePlace").onclick=()=>{$("#placeBg").classList.remove("show");history.replaceState(null,"",location.pathname)};
+ $("#sharePlace").onclick=()=>shareText(p.name+" — חבר טעמים",p.name+", "+p.full_address,location.origin+location.pathname+"#place="+p.id);
+ $("#compareBtn").onclick=()=>{toggleCompare(p.id);openPlace(id)};
  $("#reportBtn").onclick=()=>{reportId=id;$("#reportPlace").textContent=p.name+" · "+p.full_address;$("#reportBg").classList.add("show")};
- history.replaceState(null,"","?place="+id);
+ history.replaceState(null,"","#place="+id);
 }
 async function shareText(title,text,url){
  try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e.name==="AbortError")return}
@@ -384,6 +475,75 @@ $$("#chips .chip").forEach(ch=>ch.onclick=()=>{
  $$("#chips .chip").forEach(c=>c.classList.toggle("active",c===ch));
  applyFilters();
 });
+
+function toggleCompare(id){
+ if(compareSet.has(id))compareSet.delete(id);
+ else{if(compareSet.size>=3){toast("אפשר להשוות עד 3 מקומות");return}compareSet.add(id)}
+ localStorage.setItem("hever-compare",JSON.stringify([...compareSet]));renderCompareBar();
+}
+function renderCompareBar(){
+ const bar=$("#compareBar");bar.classList.toggle("show",compareSet.size>0);
+ $("#compareText").textContent="⚖️ "+compareSet.size+" מקומות להשוואה";
+}
+$("#compareClear").onclick=()=>{compareSet.clear();localStorage.setItem("hever-compare","[]");renderCompareBar()};
+$("#compareClose").onclick=()=>$("#compareBg").classList.remove("show");
+$("#compareOpen").onclick=()=>{
+ const ps=[...compareSet].map(id=>places.find(x=>x.id===id)).filter(Boolean);
+ if(ps.length<2){toast("בחרו לפחות 2 מקומות להשוואה");return}
+ const row=(label,f)=>`<tr><th>${label}</th>${ps.map(x=>`<td>${f(x)}</td>`).join("")}</tr>`;
+ $("#compareContent").innerHTML=`<table class="cmp-table"><tr><th></th>${ps.map(x=>`<th>${esc(x.name)}</th>`).join("")}</tr>`
+  +row("כתובת",x=>esc(x.full_address))+row("קטגוריה",x=>esc(x.category))
+  +row("מטבח",x=>esc((x.cuisines||[]).join(", ")||"לא זמין"))
+  +row("כשרות",x=>x.kosher?"כשר":"לא כשר")+row("אפשרויות",x=>esc(x.options.join(", ")))
+  +row("מרחק",x=>userPos?distText(x):"לא זמין")
+  +row("ניווט",x=>`<a target="_blank" rel="noopener" href="https://waze.com/ul?ll=${x.lat},${x.lng}&navigate=yes">Waze</a> · <a target="_blank" rel="noopener" href="${gmapsSearch(x)}">Google</a>`)
+  +"</table>";
+ $("#compareBg").classList.add("show");
+};
+$("#surpriseBtn").onclick=()=>{
+ const pool=filtered.length?filtered:places;
+ const p=pool[Math.floor(Math.random()*pool.length)];
+ map.flyTo([p.lat,p.lng],15);setTimeout(()=>openPlace(p.id),650);toast("🎲 "+p.name);
+};
+$("#areaBtn").onclick=e=>{areaOnly=!areaOnly;e.currentTarget.setAttribute("aria-pressed",areaOnly);applyFilters();toast(areaOnly?"מציג רק את אזור המפה הנראה":"מציג את כל התוצאות")};
+$("#clusterBtn").onclick=e=>{clusterMode=!clusterMode;e.currentTarget.setAttribute("aria-pressed",clusterMode);renderMarkers();toast(clusterMode?"תצוגה מקובצת — הגדילו כדי לראות נקודות בודדות":"כל הנקודות מוצגות ישירות")};
+function setTheme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#darkBtn").setAttribute("aria-pressed",dark);$("#darkBtn").textContent=dark?"☀️ מצב בהיר":"🌙 מצב כהה";localStorage.setItem("hever-theme",dark?"dark":"light")}
+$("#darkBtn").onclick=()=>setTheme(document.documentElement.dataset.theme!=="dark");
+setTheme(localStorage.getItem("hever-theme")==="dark"||(!localStorage.getItem("hever-theme")&&matchMedia("(prefers-color-scheme: dark)").matches&&false));
+$("#aboutBtn").onclick=()=>{const v=+(localStorage.getItem("hever-visits")||0);
+ $("#localStats").textContent=`במכשיר הזה: ${v} כניסות לאתר, ${favorites.size} מועדפים, ${reports.length} דיווחים. נתונים אלה נשארים במכשיר בלבד.`;
+ $("#aboutPanel").classList.add("show")};
+$("#aboutClose").onclick=()=>$("#aboutPanel").classList.remove("show");
+$("#suggestBtn").onclick=()=>{
+ const title=encodeURIComponent("הצעת עסק חסר במפה");
+ const body=encodeURIComponent("שם העסק: \nעיר וכתובת: \nקטגוריה: \nכשרות: \nהאם מכבד את הכרטיס הכחול: ");
+ window.open(REPO+"/issues/new?title="+title+"&body="+body,"_blank","noopener");
+};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){["placeBg","filterBg","reportBg","compareBg"].forEach(id=>$("#"+id).classList.remove("show"));$("#aboutPanel").classList.remove("show");hideAC()}});
+/* autocomplete */
+function hideAC(){$("#acList").classList.remove("show");$("#search").setAttribute("aria-expanded","false")}
+$("#search").addEventListener("input",()=>{
+ const q=$("#search").value.trim().toLowerCase();
+ if(q.length<2){hideAC();return}
+ const seen=new Set();acItems=[];
+ for(const p of places){
+  if(p.name.toLowerCase().includes(q)&&!seen.has("n"+p.name)){seen.add("n"+p.name);acItems.push({t:p.name,s:p.city,id:p.id})}
+  if(acItems.length>=8)break;
+ }
+ if(acItems.length<8)for(const c of [...new Set(places.map(p=>p.city))]){if(c.includes(q)&&!seen.has("c"+c)){seen.add("c"+c);acItems.push({t:c,s:"עיר",city:c});if(acItems.length>=8)break}}
+ if(acItems.length<8)for(const c of [...new Set(places.flatMap(p=>p.cuisines||[]))]){if(c.includes(q)&&!seen.has("u"+c)){seen.add("u"+c);acItems.push({t:c,s:"סוג מטבח",cuisine:c});if(acItems.length>=8)break}}
+ const box=$("#acList");
+ if(!acItems.length){hideAC();return}
+ box.innerHTML=acItems.map((a,i)=>`<button role="option" data-ac="${i}"><span>${esc(a.t)}</span><small>${esc(a.s)}</small></button>`).join("");
+ box.classList.add("show");$("#search").setAttribute("aria-expanded","true");
+ box.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{
+  const a=acItems[+b.dataset.ac];hideAC();
+  if(a.id){const p=places.find(x=>x.id===a.id);$("#search").value=p.name;applyFilters();map.flyTo([p.lat,p.lng],15);setTimeout(()=>openPlace(p.id),650)}
+  else if(a.city){$("#fCity").value=a.city;$("#search").value="";applyFilters(true);const ps=places.filter(p=>p.city===a.city);map.flyToBounds(L.latLngBounds(ps.map(p=>[p.lat,p.lng])).pad(.08))}
+  else{$("#fCuisine").value=a.cuisine;$("#search").value="";applyFilters(true)}
+ });
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".ac"))hideAC()});
 let searchTimer;
 $("#search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>applyFilters(),220)});
 $("#sortSel").onchange=renderList;
@@ -402,9 +562,13 @@ $$(".bottomnav button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $("#cancelReport").onclick=()=>$("#reportBg").classList.remove("show");
 $("#sendReport").onclick=()=>{
  const p=places.find(x=>x.id===reportId);if(!p)return;
- reports.unshift({id:p.id,name:p.name,type:$("#reportType").value,date:new Date().toLocaleDateString("he-IL")});
+ const type=$("#reportType").value;
+ reports.unshift({id:p.id,name:p.name,type,date:new Date().toLocaleDateString("he-IL")});
  localStorage.setItem("hever-reports",JSON.stringify(reports));
  $("#reportBg").classList.remove("show");toast("הדיווח נשמר, תודה 🙏");
+ const title=encodeURIComponent("דיווח: "+type+" — "+p.name+" (סניף "+p.id+")");
+ const body=encodeURIComponent("עסק: "+p.name+"\nכתובת: "+p.full_address+"\nמזהה סניף: "+p.id+"\nסוג דיווח: "+type+"\nקישור: "+location.origin+location.pathname+"#place="+p.id+"\n\nפרטים נוספים: ");
+ window.open(REPO+"/issues/new?title="+title+"&body="+body,"_blank","noopener");
 };
 let dragY=null;
 const handle=$("#sheetHandle"),sheet=$("#sheet");
@@ -416,11 +580,15 @@ handle.addEventListener("pointerup",e=>{
  else sheet.classList.toggle("open");
 });
 let moveTimer;
-map.on("moveend zoomend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(()=>{renderMarkers();if(view==="map")renderList()},160)});
+map.on("zoomend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(renderMarkers,120)});
+map.on("moveend",()=>{clearTimeout(moveTimer);moveTimer=setTimeout(()=>{if(clusterMode||map.getZoom()>=15)renderMarkers();if(view==="map")renderList()},180)});
 async function init(){
  try{
-  const res=await fetch("places.json");places=await res.json();
- }catch(e){$("#loading").innerHTML="<div><h1>אופס 😕</h1><p>לא הצלחנו לטעון את הנתונים. בדקו חיבור ורעננו.</p></div>";return}
+  const res=await fetch("places.json");if(!res.ok)throw new Error(res.status);places=await res.json();
+ }catch(e){$("#loading").innerHTML='<div><h1>אופס 😕</h1><p>לא הצלחנו לטעון את הנתונים. בדקו את החיבור ונסו שוב.</p><button class="action primary" style="padding:13px 26px" onclick="location.reload()">נסו שוב</button></div>';return}
+ for(const p of places)searchIndex.set(p.id,[p.name,p.city,p.address,p.full_address,p.category,...(p.cuisines||[]),...(p.options||[])].join(" ").toLowerCase());
+ localStorage.setItem("hever-visits",String(+(localStorage.getItem("hever-visits")||0)+1));
+ renderCompareBar();
  const cities=[...new Set(places.map(p=>p.city))].sort((a,b)=>a.localeCompare(b,"he"));
  const cats=[...new Set(places.flatMap(p=>p.category.split("|").map(s=>s.trim())))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"he"));
  const cuis=[...new Set(places.flatMap(p=>p.cuisines||[]))].sort((a,b)=>a.localeCompare(b,"he"));
@@ -430,10 +598,11 @@ async function init(){
  $("#stats").textContent=`${places.length.toLocaleString("he-IL")} סניפים · ${cities.length} ערים · ${places.filter(p=>p.kosher).length.toLocaleString("he-IL")} כשרים`;
  applyFilters();
  $("#loading").style.display="none";
- const pid=new URLSearchParams(location.search).get("place");
+ const pid=(location.hash.match(/place=(\d+)/)||[])[1]||new URLSearchParams(location.search).get("place");
  if(pid){const p=places.find(x=>x.id===+pid);if(p){map.setView([p.lat,p.lng],15);openPlace(p.id)}}
 }
 init();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
