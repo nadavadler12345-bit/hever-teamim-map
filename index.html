@@ -67,6 +67,7 @@ input,select{font:inherit}
 .card h3{margin:0;font-size:16.5px;line-height:1.25}
 .card .meta{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag.geo-exact{background:#e7f6ec;color:#166534}.tag.geo-approx{background:#fff7e6;color:#92400e}.tag.geo-missing{background:#f1f5f9;color:#334155}.tag.geo-online{background:#eef4ff;color:#1d4ed8}
 .tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 8px;background:#eef4ff;color:var(--blue)}
 .tag.kosher{background:#e7f7ee;color:var(--green)}
 .tag.non{background:#fff4e0;color:#b45309}
@@ -185,6 +186,7 @@ html[data-theme="dark"] .icon-btn{background:#1d2c3d;color:#9cc4ff}
 html[data-theme="dark"] .chip{background:var(--chip-bg);color:var(--ink)}
 html[data-theme="dark"] .chip.active{background:var(--blue);color:#fff}
 html[data-theme="dark"] .tag{background:#1d2c3d;color:#bcd7ff}
+html[data-theme="dark"] .tag.geo-exact{background:#123524;color:#86efac}html[data-theme="dark"] .tag.geo-approx{background:#3a2a10;color:#fbbf24}html[data-theme="dark"] .tag.geo-missing{background:#26313d;color:#cbd5e1}html[data-theme="dark"] .tag.geo-online{background:#17304f;color:#bcd7ff}
 html[data-theme="dark"] .tag.kosher{background:#123526;color:#7ee2ae}
 html[data-theme="dark"] .tag.non{background:#3a2a10;color:#fbbf24}
 html[data-theme="dark"] .tag.dist{background:#243447;color:var(--ink)}
@@ -1067,6 +1069,7 @@ const geoInfo=p=>isOnline(p)?{k:"online",label:"חנות אונליין",desc:"�
  :p.geo_accuracy==="area"?{k:"approx",label:"מיקום מקורב — לפי אזור",desc:"הנקודה מקורבת לאזור הסניף, לא לכתובת המדויקת. הניווט מופנה לפי הכתובת הכתובה."}
  :p.geo_accuracy==="city"?{k:"approx",label:"מיקום מקורב — מרכז עיר",desc:"הנקודה במרכז העיר בקירוב ואינה מיקום הסניף. הניווט מופנה לפי הכתובת הכתובה."}
  :{k:"missing",label:"חסר מיקום במפה",desc:"אין קואורדינטות מאומתות, לכן אין נקודה במפה ולא מוצג מרחק."};
+const geoBadge=p=>{const g=geoInfo(p);const t={exact:"🎯 מיקום מדויק",approx:"📍 מיקום מקורב",missing:"❔ מיקום חסר",online:"🌐 Online — ללא מיקום פיזי"}[g.k];return `<span class="tag geo-${g.k}" title="${g.desc}">${t}</span>`};
 const canNavigate=p=>!isOnline(p)&&(p.geo_accuracy==="exact"||cleanAddress(p).trim().length>=4);
 const distLabel=p=>distText(p)+(geoInfo(p).k==="approx"?" (מקורב)":"");
 function websiteLabel(p){return String(p.website||"").trim().replace(/^\/+/, "")}
@@ -1420,7 +1423,7 @@ function renderComplex(){
  const def=cxState.def,members=complexMembers(def),cands=complexCandidates(def),list=cxFiltered();
  const ny=members.filter(p=>p.card==="yellow").length,nb=members.filter(p=>p.card==="blue").length;
  const cats=[...new Set(members.flatMap(p=>p._cats||String(p.category||"").split("|").map(x=>x.trim())))].filter(Boolean);
- const item=p=>'<button type="button" class="cx-item" data-cx-place="'+p.id+'"><bdi>'+de(p.name)+'</bdi> '+(p.card==="yellow"?"🟡":p.card==="blue"?"🔵":"🟣")+'<br><small>'+de(p.category)+' · '+de(p.city)+' · מיקום '+(p.geo_accuracy==="exact"?"מדויק":"מקורב")+'</small></button>';
+ const item=p=>'<button type="button" class="cx-item" data-cx-place="'+p.id+'"><bdi>'+de(p.name)+'</bdi> '+(p.card==="yellow"?"🟡":p.card==="blue"?"🔵":"🟣")+'<br><small>'+de(p.category)+' · '+de(p.city)+' · '+({exact:"🎯 מיקום מדויק",approx:"📍 מיקום מקורב",missing:"❔ מיקום חסר",online:"🌐 Online"}[geoInfo(p).k])+'</small></button>';
  $("#complexContent").innerHTML=
   '<h2 style="margin:0">🏬 '+esc(def.label)+' · '+members.length+' עסקים</h2>'
   +'<p style="color:var(--muted)">'+esc(def.city)+' · '+esc(def.addr)+' · 🟡 '+ny+' · 🔵 '+nb+' · נקודה מדויקת משותפת</p>'
@@ -1638,7 +1641,7 @@ function cardHTML(p,showReason){
   <span class="cat-ico" style="background:${bg}">${ico}</span>
   <span style="flex:1;min-width:0"><h3><bdi>${de(p.name)}</bdi></h3>
   <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":`<bdi>${de(cleanAddress(p))}</bdi>${geoInfo(p).k==="approx"?" · מיקום מקורב":geoInfo(p).k==="missing"?" · אין מיקום במפה":""}`}</div>
-  <span class="tags">${cardTags(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span>${showReason&&matchReason(p)?`<span class="match-why ${matchReason(p).kind}"><bdi>${esc(matchReason(p).label)}</bdi></span>`:""}</span>
+  <span class="tags">${cardTags(p)}${geoBadge(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span>${showReason&&matchReason(p)?`<span class="match-why ${matchReason(p).kind}"><bdi>${esc(matchReason(p).label)}</bdi></span>`:""}</span>
   <span class="card-actions"><span class="rte ${routeStops.includes(p.id)?"on":""}" data-route="${p.id}" role="button" aria-pressed="${routeStops.includes(p.id)}" aria-label="${routeStops.includes(p.id)?"הסרה מהסיבוב":"הוספה לסיבוב"}" title="סיבוב קניות">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 לסיבוב"}</span><span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></span></button>`;
 }
 function bindCards(root){
@@ -2417,7 +2420,7 @@ function renderRoute(){
  box.innerHTML=`
   <div class="route-note"><b>${stops.length} מתוך 10 תחנות</b> · ${mappable.length} עם מיקום במפה${stops.length-mappable.length?" · "+(stops.length-mappable.length)+" בלי מיקום (אונליין/חסר)":""}
   ${legs?`<br>סך מרחק אווירי בין התחנות לפי הסדר הנוכחי: <b>${fmtAir(totalAir)}</b> — מרחק אווירי משוער בלבד, <b>לא</b> מרחק כביש ולא זמן נסיעה.`:""}
-  <br>הסדר המוצע מחושב במכשיר לפי מרחק אווירי. מיקומים מקורבים (77% מהמאגר) עלולים להזיז את הסדר בפועל — הכתובת הכתובה קובעת לניווט.</div>
+  <br>הסדר המוצע מחושב במכשיר לפי מרחק אווירי. מיקומים מקורבים (${geoStats().pct(geoStats().approx)} מהמאגר) עלולים להזיז את הסדר בפועל — הכתובת הכתובה קובעת לניווט.</div>
   <div class="route-ctl">
    <div><label for="routeStart">נקודת התחלה</label><select id="routeStart">${startOpts}</select></div>
    <div><label for="routeEnd">נקודת סיום</label><select id="routeEnd">${endOpts}</select></div>
@@ -2451,7 +2454,7 @@ function renderRoute(){
    return `<div class="route-stop"><span class="route-num">${i+1}</span><span class="grow">
     <h3><bdi>${de(p.name)}</bdi></h3>
     <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":cleanAddress(p)?`<bdi>${de(cleanAddress(p))}</bdi>`:"כתובת לא ידועה"}${p.city?" · "+de(p.city):""}</div>
-    <span class="tags">${cardTags(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}</span>
+    <span class="tags">${cardTags(p)}${geoBadge(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}</span>
     ${warn?`<div class="meta" style="margin-top:4px">⚠️ ${warn}</div>`:""}
     <div class="route-actions">
      <button data-rup="${i}" ${i===0?"disabled":""} aria-label="הזזת תחנה למעלה">↑ למעלה</button>
