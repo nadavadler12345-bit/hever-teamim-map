@@ -814,6 +814,23 @@ html[data-theme="dark"] .cx-chip[aria-pressed="true"]{background:#2f6fe4}
 .cx-search{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 12px}
 .cx-item{display:block;width:100%;text-align:right;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;margin:7px 0;cursor:pointer;overflow-wrap:anywhere}
 .cx-item small{color:var(--muted)}
+
+/* Feature 9 v44: saved searches */
+.ss-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 10px}
+.ss-card h3{margin:0 0 4px;font-size:16.5px;overflow-wrap:anywhere}
+.ss-meta{color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ss-count{font-weight:800;font-size:15px;margin:8px 0 2px}
+.ss-diff{border-radius:12px;padding:9px 11px;margin:8px 0;font-size:13.5px;line-height:1.6;background:#fff7e6;color:#92400e;overflow-wrap:anywhere}
+html[data-theme="dark"] .ss-diff{background:#2A2110;color:#FCD34D}
+.ss-ok{color:var(--muted);font-size:13px;margin:6px 0}
+.ss-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ss-actions button{min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:700;font-size:13.5px}
+.ss-actions button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.ss-actions button[aria-pressed="true"]{background:#e7f7ee;color:#065f46;border-color:#a7e8c3}
+html[data-theme="dark"] .ss-actions button[aria-pressed="true"]{background:#123527;color:#7ee2ae}
+#ssMsg{display:none;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#eef4ff;color:#1d4ed8;font-weight:700;font-size:13.5px;line-height:1.55}
+html[data-theme="dark"] #ssMsg{background:#17304f;color:#bcd7ff}
+#ssMsg.show{display:block}
 </style>
 </head>
 <body>
@@ -846,6 +863,7 @@ html[data-theme="dark"] .cx-chip[aria-pressed="true"]{background:#2f6fe4}
     <button class="tool" id="clusterBtn" aria-pressed="false" title="קיבוץ נקודות קרובות (כבוי כברירת מחדל)">🧩 תצוגה מקובצת</button>
     <button class="tool" id="aboutBtn">ℹ️ אודות</button>
     <button class="tool" id="suggestBtn">➕ הציעו עסק חסר</button>
+    <button class="tool" id="saveSearchBtn">🔖 שמור חיפוש</button>
   </div>
 </header>
 
@@ -979,7 +997,7 @@ html[data-theme="dark"] .cx-chip[aria-pressed="true"]{background:#2f6fe4}
   <button class="panel-close" id="privacyClose">← חזרה למפה</button>
   <h2 style="margin-top:14px">פרטיות</h2>
   <div class="detail">
-   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, סיבוב קניות, מוצא/יעד של ״בדרך שלי״ (בלי קואורדינטות מיקום; מסלול כביש אמיתי מ-OSRM רק בהסכמה מפורשת, והגיאומטריה לא נשמרת), דיווחים, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
+   <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, סיבוב קניות, מוצא/יעד של ״בדרך שלי״ (בלי קואורדינטות מיקום; מסלול כביש אמיתי מ-OSRM רק בהסכמה מפורשת, והגיאומטריה לא נשמרת), דיווחים, חיפושים שמורים והיסטוריית ההשוואה שלהם, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
    <div class="row"><b>מה לא קורה:</b> אין חשבון משתמש, אין מעקב, אין שליחת נתונים אישיים לשרת. האתר סטטי (GitHub Pages).</div>
    <div class="row"><b>חיפוש בשפה טבעית:</b> משפט כמו ״פיצה כשרה בתל אביב״ מפורק למסננים במכשיר בלבד — בלי שירות AI חיצוני ובלי שליחת החיפוש לשרת.</div>
    <div class="row"><b>מיקום:</b> מתבקש רק כשלוחצים ״קרוב אליי״, משמש לחישוב מרחקים במכשיר ואינו נשלח לשום מקום. אפשר לבחור עיר ידנית בלי הרשאת מיקום.</div>
@@ -2012,6 +2030,135 @@ function renderDiscover(){
  $$("#discoverContent [data-city]").forEach(b=>b.onclick=()=>{$("#fCity").value=b.dataset.city;setView("map");applyFilters(true);
   const ps=places.filter(p=>p.city===b.dataset.city&&hasMapPin(p));if(ps.length)flyBounds(L.latLngBounds(ps.map(p=>[p.lat,p.lng])).pad(.08))});
 }
+
+/* ===== Feature 9 v44: saved searches + "what changed" =====
+   Local only (localStorage). Comparison by stable place ids.
+   Wording is "entered/left the results" — never claims a business
+   opened or closed. Snapshot is NOT auto-updated: the user sees the
+   diff first and explicitly acknowledges to move the baseline. */
+/*F9-PURE-START*/
+const SS_MAX=20;
+function ssDiff(prev,cur){const P=new Set(prev),C=new Set(cur);
+ const entered=cur.filter(id=>!P.has(id)),exited=prev.filter(id=>!C.has(id));
+ return{entered,exited,prevCount:prev.length,curCount:cur.length,changed:entered.length>0||exited.length>0}}
+function ssCanAdd(n){return n<SS_MAX}
+/*F9-PURE-END*/
+const SS_KEY="hever-saved-searches";
+let savedSearches=(()=>{try{const v=JSON.parse(localStorage.getItem(SS_KEY));
+ return Array.isArray(v)?v.filter(r=>r&&r.id&&r.state&&Array.isArray(r.ids)).slice(0,SS_MAX):[]}catch(e){return[]}})();
+function ssMsg(t){const m=$("#ssMsg");if(m){m.textContent=t;m.classList.add("show")}else toast(t)}
+function ssPersist(){try{localStorage.setItem(SS_KEY,JSON.stringify(savedSearches));return true}
+ catch(e){ssMsg("האחסון במכשיר מלא או לא זמין — השינוי לא נשמר. מחקו חיפוש שמור ונסו שוב.");return false}}
+function ssCapture(){return{q:$("#search").value,card:cardFilter,chip:activeChip,
+ city:$("#fCity").value,cat:$("#fCategory").value,cui:$("#fCuisine").value,kos:$("#fKosher").value,
+ opt:$("#fOption").value,rad:$("#fRadius").value,geo:$("#fGeo").value,nlOff:[...nlOff],
+ sort:$("#sortSel").value,area:!!areaOnly}}
+function ssApplyToDOM(st){$("#search").value=st.q||"";$("#fCity").value=st.city||"";
+ $("#fCategory").value=st.cat||"";$("#fCuisine").value=st.cui||"";$("#fKosher").value=st.kos||"";
+ $("#fOption").value=st.opt||"";$("#fRadius").value=st.rad||"";$("#fGeo").value=st.geo||"";
+ cardFilter=["blue","yellow","all"].includes(st.card)?st.card:"all";
+ activeChip=st.chip||"all";_nlFor=(st.q||"").trim();nlOff=new Set(st.nlOff||[])}
+/* compute result ids for a saved state with the real engine, restoring
+   the current UI state afterwards (no re-render, map untouched) */
+function ssComputeIds(st){
+ const cur=ssCapture(),g={F,nlState,nlOff,_nlFor,cardFilter,activeChip};
+ try{ssApplyToDOM(st);readFilters();return places.filter(matches).map(p=>p.id)}
+ finally{ssApplyToDOM(cur);F=g.F;nlState=g.nlState;nlOff=g.nlOff;_nlFor=g._nlFor;
+  cardFilter=g.cardFilter;activeChip=g.activeChip}}
+function ssMeta(ids){const m={};for(const id of ids){const p=byId.get(id);
+ if(p)m[id]=p.name+(p.city?" · "+p.city:"")}return m}
+function ssSummary(st){const parts=[];
+ if(st.q&&st.q.trim())parts.push('"'+st.q.trim()+'"');
+ if(st.card==="blue")parts.push("🔵 חבר טעמים");if(st.card==="yellow")parts.push("🟡 חבר של קבע");
+ const chip=(typeof CHIPS!=="undefined"?CHIPS:[]).find(c=>c[0]===st.chip);
+ if(chip&&st.chip!=="all")parts.push(chip[1]);
+ if(st.city)parts.push(st.city);if(st.cat)parts.push(st.cat);if(st.cui)parts.push(st.cui);
+ if(st.kos==="1")parts.push("כשר");if(st.kos==="0")parts.push("לא כשר");
+ if(st.opt)parts.push(st.opt);if(st.rad)parts.push("עד "+st.rad+" ק״מ");
+ if(st.geo)parts.push({exact:"מיקום מדויק",approx:"מיקום מקורב",missing:"חסר מיקום",online:"אונליין"}[st.geo]||st.geo);
+ if(st.area)parts.push("אזור המפה");
+ return parts.join(" · ")||"כל העסקים"}
+function ssDefaultName(st){return (st.q&&st.q.trim())||ssSummary(st)}
+function ssSaveCurrent(){
+ if(!ssCanAdd(savedSearches.length)){
+  ssMsg("הגעתם למכסה של 20 חיפושים שמורים. מחקו חיפוש קיים כדי לשמור חדש — שום חיפוש לא נמחק אוטומטית.");
+  if(view!=="mine")setView("mine");return}
+ const st=ssCapture(),sig=JSON.stringify(st);
+ if(savedSearches.some(r=>JSON.stringify(r.state)===sig)){ssMsg("החיפוש הזה כבר שמור 🔖");
+  if(view!=="mine")setView("mine");return}
+ const name=(prompt("שם לחיפוש השמור:",ssDefaultName(st))||"").trim();if(!name)return;
+ const ids=ssComputeIds(st);
+ savedSearches.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  name,state:st,ids,meta:ssMeta(ids),track:true,snapAt:Date.now()});
+ if(!ssPersist()){savedSearches.shift();return}
+ toast("החיפוש נשמר 🔖");if(view==="mine")renderMine()}
+function ssOpen(rec){ssApplyToDOM(rec.state);
+ $("#sortSel").value=rec.state.sort||"name";areaOnly=!!rec.state.area;
+ $("#areaBtn").setAttribute("aria-pressed",String(areaOnly));
+ try{localStorage.setItem("hever-card",cardFilter)}catch(e){}
+ syncCardSeg();syncChips();setView("map");applyFilters(true);$("#sheet").classList.add("open")}
+function ssDate(ts){try{return new Date(ts).toLocaleDateString("he-IL")}catch(e){return""}}
+function ssNames(ids,rec){const shown=ids.slice(0,10).map(id=>{
+  const p=byId.get(id);return esc(p?p.name+(p.city?" · "+p.city:""):((rec.meta||{})[id]||"עסק שהוסר מהמאגר"))});
+ return shown.join(", ")+(ids.length>10?" ועוד "+(ids.length-10):"")}
+function ssSectionHTML(){
+ let html=`<h3 class="sec">🔖 החיפושים השמורים שלי</h3><div id="ssMsg" role="status"></div>`;
+ if(!savedSearches.length)return html+`<div class="empty">אין חיפושים שמורים עדיין.<br>חפשו וסננו, ואז לחצו ״🔖 שמור חיפוש״ — נראה לכם מה נכנס ומה יצא מהתוצאות מאז הבדיקה הקודמת. נשמר במכשיר זה בלבד, עד 20 חיפושים.</div>`;
+ html+=savedSearches.map(rec=>{
+  let body="";
+  if(!rec.track){
+   body=`<div class="ss-count">${rec.ids.length.toLocaleString("he-IL")} תוצאות בנקודת ההשוואה</div>
+    <div class="ss-ok">מעקב כבוי — לא מחשבים שינויים. הפעלה מחדש תקבע נקודת השוואה חדשה מהתוצאות הנוכחיות.</div>`;
+  }else if(places.length){
+   const cur=ssComputeIds(rec.state),d=ssDiff(rec.ids,cur);
+   body=`<div class="ss-count"><bdi>${d.prevCount.toLocaleString("he-IL")} ← ${d.curCount.toLocaleString("he-IL")}</bdi> תוצאות</div>`;
+   if(d.changed){
+    body+=`<div class="ss-diff" role="status">מאז ${ssDate(rec.snapAt)}:`
+     +(d.entered.length?`<br><b>נכנסו לתוצאות (${d.entered.length}):</b> ${ssNames(d.entered,rec)}`:"")
+     +(d.exited.length?`<br><b>יצאו מהתוצאות (${d.exited.length}):</b> ${ssNames(d.exited,rec)}`:"")
+     +`<br>נקודת ההשוואה לא עודכנה — היא תתעדכן רק כשתאשרו.</div>
+      <div class="ss-actions"><button class="primary" data-ss-ack="${esc(rec.id)}">ראיתי — עדכן נקודת השוואה</button></div>`;
+   }else{
+    body+=`<div class="ss-ok">ללא שינוי בתוצאות מאז ${ssDate(rec.snapAt)} · נבדק עכשיו</div>`;
+   }
+  }
+  return `<div class="ss-card"><h3><bdi>${esc(rec.name)}</bdi></h3>
+   <div class="ss-meta">${esc(ssSummary(rec.state))} · נשמר במכשיר זה בלבד</div>${body}
+   <div class="ss-actions">
+    <button class="primary" data-ss-open="${esc(rec.id)}">פתח חיפוש</button>
+    <button data-ss-rename="${esc(rec.id)}">ערוך שם</button>
+    <button data-ss-update="${esc(rec.id)}">עדכן להגדרות הנוכחיות</button>
+    <button data-ss-track="${esc(rec.id)}" aria-pressed="${!!rec.track}">מעקב ${rec.track?"פעיל":"כבוי"}</button>
+    <button data-ss-del="${esc(rec.id)}">מחיקה</button>
+   </div></div>`}).join("");
+ return html}
+function bindSavedSearches(){
+ const byRecId=id=>savedSearches.find(r=>r.id===id);
+ $$("[data-ss-open]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssOpen);if(r)ssOpen(r)});
+ $$("[data-ss-rename]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssRename);if(!r)return;
+  const name=(prompt("שם חדש לחיפוש:",r.name)||"").trim();if(!name)return;
+  const old=r.name;r.name=name;if(!ssPersist()){r.name=old;return}renderMine()});
+ $$("[data-ss-update]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssUpdate);if(!r)return;
+  if(!confirm("להחליף את הגדרות החיפוש השמור בהגדרות הנוכחיות ולקבוע נקודת השוואה חדשה?"))return;
+  const keep={state:r.state,ids:r.ids,meta:r.meta,snapAt:r.snapAt};
+  r.state=ssCapture();r.ids=ssComputeIds(r.state);r.meta=ssMeta(r.ids);r.snapAt=Date.now();
+  if(!ssPersist()){Object.assign(r,keep);return}renderMine();ssMsg("החיפוש עודכן להגדרות הנוכחיות 🔖")});
+ $$("[data-ss-track]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssTrack);if(!r)return;
+  const keep={track:r.track,ids:r.ids,meta:r.meta,snapAt:r.snapAt};
+  r.track=!r.track;
+  if(r.track){r.ids=ssComputeIds(r.state);r.meta=ssMeta(r.ids);r.snapAt=Date.now()}
+  if(!ssPersist()){Object.assign(r,keep);return}renderMine()});
+ $$("[data-ss-ack]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssAck);if(!r)return;
+  const keep={ids:r.ids,meta:r.meta,snapAt:r.snapAt};
+  r.ids=ssComputeIds(r.state);r.meta=ssMeta(r.ids);r.snapAt=Date.now();
+  if(!ssPersist()){Object.assign(r,keep);return}renderMine();ssMsg("נקודת ההשוואה עודכנה ✓")});
+ $$("[data-ss-del]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssDel);if(!r)return;
+  if(!confirm('למחוק את החיפוש השמור "'+r.name+'" ואת היסטוריית ההשוואה שלו?'))return;
+  const i=savedSearches.indexOf(r);savedSearches.splice(i,1);
+  if(!ssPersist()){savedSearches.splice(i,0,r);return}renderMine()});
+}
+$("#saveSearchBtn").onclick=()=>ssSaveCurrent();
+
 function renderMine(){
  const favs=places.filter(p=>favorites.has(p.id)&&(cardFilter==="all"||p.card===cardFilter||p.card==="both"));
  const listsHTML=`<h3 class="sec">📋 הרשימות שלי</h3>`
@@ -2022,10 +2169,10 @@ function renderMine(){
    :`<div class="empty">אין רשימות עדיין. הוסיפו מקום לרשימה מכרטיס העסק.</div>`);
  setTimeout(()=>{$$("[data-share-list]").forEach(b=>b.onclick=()=>shareList(userLists[+b.dataset.shareList]));
   $$("[data-del-list]").forEach(b=>b.onclick=()=>{userLists.splice(+b.dataset.delList,1);saveLists();renderMine()})},0);
- $("#mineContent").innerHTML=listsHTML+(favs.length?sectionCards("❤️ המועדפים שלי",sorted(favs))
+ $("#mineContent").innerHTML=ssSectionHTML()+listsHTML+(favs.length?sectionCards("❤️ המועדפים שלי",sorted(favs))
    :`<div class="empty">עדיין אין מועדפים 🤍<br>לחצו על הלב בכרטיס של מקום כדי לשמור אותו כאן.</div>`)
   +(reports.length?`<h3 class="sec">⚠️ הדיווחים שלי</h3>`+reports.map(r=>`<div class="card" style="cursor:default"><span class="cat-ico" style="background:#fff4e0">⚠️</span><span><h3><bdi>${de(r.name)}</bdi></h3><div class="meta">${esc(r.type)} · ${esc(r.date)} · ${esc(r.status||"נשמר במכשיר")}</div></span></div>`).join(""):"");
- bindCards($("#mineContent"));
+ bindCards($("#mineContent"));bindSavedSearches();
 }
 function setView(v){
  const _prevViewName=view;
