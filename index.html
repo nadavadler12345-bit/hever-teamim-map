@@ -831,6 +831,21 @@ html[data-theme="dark"] .ss-actions button[aria-pressed="true"]{background:#1235
 #ssMsg{display:none;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#eef4ff;color:#1d4ed8;font-weight:700;font-size:13.5px;line-height:1.55}
 html[data-theme="dark"] #ssMsg{background:#17304f;color:#bcd7ff}
 #ssMsg.show{display:block}
+.ss-modal-bg{position:fixed;inset:0;z-index:2000;background:rgba(10,20,40,.55);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.ss-modal-bg.open{display:flex}
+.ss-modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(420px,100%);box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.ss-modal h3{margin:0 0 12px;font-size:18px}
+.ss-modal label{display:block;font-weight:700;margin-bottom:7px}
+.ss-modal input{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 13px;font-size:16px}
+.ss-modal input[aria-invalid="true"]{border-color:#dc2626}
+.ss-modal .ss-err{display:none;color:#b91c1c;font-weight:700;font-size:13.5px;margin:8px 0 0}
+html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
+.ss-modal .ss-err.show{display:block}
+.ss-modal-actions{display:flex;gap:9px;margin-top:16px}
+.ss-modal-actions button{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.ss-modal-actions button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.ss-modal-actions button:disabled{opacity:.55;cursor:wait}
+
 </style>
 </head>
 <body>
@@ -867,6 +882,13 @@ html[data-theme="dark"] #ssMsg{background:#17304f;color:#bcd7ff}
   </div>
 </header>
 
+<div class="ss-modal-bg" id="ssModalBg"><div class="ss-modal" role="dialog" aria-modal="true" aria-labelledby="ssModalTitle">
+<h3 id="ssModalTitle">שם לחיפוש השמור</h3>
+<label for="ssNameInput">שם החיפוש</label>
+<input id="ssNameInput" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" aria-describedby="ssNameErr">
+<p class="ss-err" id="ssNameErr" role="alert">יש להזין שם לחיפוש.</p>
+<div class="ss-modal-actions"><button type="button" class="primary" id="ssModalSave">שמור</button><button type="button" id="ssModalCancel">ביטול</button></div>
+</div></div>
 <button class="search-area" id="searchAreaBtn">🔎 חפש באזור זה</button>
 <button class="locate" id="locateBtn" aria-label="קרוב אליי — המיקום ישמש רק לחישוב מרחק במכשיר" title="קרוב אליי — המיקום ישמש רק לחישוב מרחק במכשיר, בלי מעקב ובלי שמירה">◎</button>
 <button class="search-area" id="backViewBtn" style="display:none">↩ חזרה למיקום הקודם במפה</button>
@@ -2079,6 +2101,39 @@ function ssSummary(st){const parts=[];
  if(st.area)parts.push("אזור המפה");
  return parts.join(" · ")||"כל העסקים"}
 function ssDefaultName(st){return (st.q&&st.q.trim())||ssSummary(st)}
+
+let _ssModalCb=null,_ssModalReturnFocus=null,_ssSaving=false;
+function ssAskName(title,initial,cb){
+ if(_ssModalCb)return; // already open: ignore repeated clicks
+ _ssModalCb=cb;_ssModalReturnFocus=document.activeElement;
+ $("#ssModalTitle").textContent=title;
+ const inp=$("#ssNameInput");inp.value=initial||"";inp.removeAttribute("aria-invalid");
+ $("#ssNameErr").classList.remove("show");$("#ssModalSave").disabled=false;
+ $("#ssModalBg").classList.add("open");
+ setTimeout(()=>{inp.focus();inp.select()},30);
+}
+function ssCloseModal(){
+ $("#ssModalBg").classList.remove("open");_ssModalCb=null;_ssSaving=false;
+ if(_ssModalReturnFocus&&_ssModalReturnFocus.focus)_ssModalReturnFocus.focus();
+ _ssModalReturnFocus=null;
+}
+function ssModalSubmit(){
+ if(_ssSaving||!_ssModalCb)return;
+ const inp=$("#ssNameInput"),name=inp.value.trim();
+ if(!name){inp.setAttribute("aria-invalid","true");$("#ssNameErr").classList.add("show");inp.focus();return}
+ _ssSaving=true;$("#ssModalSave").disabled=true;
+ const cb=_ssModalCb;ssCloseModal();cb(name);
+}
+$("#ssModalSave").onclick=ssModalSubmit;
+$("#ssModalCancel").onclick=()=>ssCloseModal();
+$("#ssModalBg").addEventListener("click",e=>{if(e.target.id==="ssModalBg")ssCloseModal()});
+$("#ssNameInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){e.preventDefault();ssModalSubmit()}
+ else if(e.key==="Escape"){e.preventDefault();ssCloseModal()}
+});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("#ssModalBg").classList.contains("open"))ssCloseModal();
+});
 function ssSaveCurrent(){
  if(!ssCanAdd(savedSearches.length)){
   ssMsg("הגעתם למכסה של 20 חיפושים שמורים. מחקו חיפוש קיים כדי לשמור חדש — שום חיפוש לא נמחק אוטומטית.");
@@ -2086,12 +2141,14 @@ function ssSaveCurrent(){
  const st=ssCapture(),sig=JSON.stringify(st);
  if(savedSearches.some(r=>JSON.stringify(r.state)===sig)){ssMsg("החיפוש הזה כבר שמור 🔖");
   if(view!=="mine")setView("mine");return}
- const name=(prompt("שם לחיפוש השמור:",ssDefaultName(st))||"").trim();if(!name)return;
- const ids=ssComputeIds(st);
- savedSearches.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-  name,state:st,ids,meta:ssMeta(ids),track:true,snapAt:Date.now()});
- if(!ssPersist()){savedSearches.shift();return}
- toast("החיפוש נשמר 🔖");if(view==="mine")renderMine()}
+ ssAskName("שם לחיפוש השמור",ssDefaultName(st),name=>{
+  if(!ssCanAdd(savedSearches.length)){ssMsg("הגעתם למכסה של 20 חיפושים שמורים. מחקו חיפוש קיים כדי לשמור חדש — שום חיפוש לא נמחק אוטומטית.");if(view!=="mine")setView("mine");return}
+  if(savedSearches.some(r=>JSON.stringify(r.state)===sig)){ssMsg("החיפוש הזה כבר שמור 🔖");if(view!=="mine")setView("mine");return}
+  const ids=ssComputeIds(st);
+  savedSearches.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+   name,state:st,ids,meta:ssMeta(ids),track:true,snapAt:Date.now()});
+  if(!ssPersist()){savedSearches.shift();return}
+  toast("החיפוש נשמר 🔖");if(view==="mine")renderMine()})}
 function ssOpen(rec){ssApplyToDOM(rec.state);
  $("#sortSel").value=rec.state.sort||"name";areaOnly=!!rec.state.area;
  $("#areaBtn").setAttribute("aria-pressed",String(areaOnly));
@@ -2136,8 +2193,8 @@ function bindSavedSearches(){
  const byRecId=id=>savedSearches.find(r=>r.id===id);
  $$("[data-ss-open]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssOpen);if(r)ssOpen(r)});
  $$("[data-ss-rename]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssRename);if(!r)return;
-  const name=(prompt("שם חדש לחיפוש:",r.name)||"").trim();if(!name)return;
-  const old=r.name;r.name=name;if(!ssPersist()){r.name=old;return}renderMine()});
+  ssAskName("שם חדש לחיפוש",r.name,name=>{
+   const old=r.name;r.name=name;if(!ssPersist()){r.name=old;return}renderMine()})});
  $$("[data-ss-update]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssUpdate);if(!r)return;
   if(!confirm("להחליף את הגדרות החיפוש השמור בהגדרות הנוכחיות ולקבוע נקודת השוואה חדשה?"))return;
   const keep={state:r.state,ids:r.ids,meta:r.meta,snapAt:r.snapAt};
