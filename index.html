@@ -804,6 +804,16 @@ html[data-theme="dark"] .way-inherited .achip,html[data-theme="dark"] .way-inher
 .way-filter-chips .achip.inactive{background:var(--surface);color:var(--muted);border-color:var(--line)}
 .way-filter-chips>button{min-height:44px;padding:8px 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);font-weight:800}
 .way-filter-note{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.55;font-weight:650}
+
+.complex-tag{background:#1450b4;color:#fff;border:2px solid #fff;border-radius:999px;padding:7px 12px;font:700 13px system-ui;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;min-height:36px}
+html[data-theme="dark"] .complex-tag{background:#2f6fe4;color:#fff}
+.cx-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.cx-chip{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 13px;cursor:pointer}
+.cx-chip[aria-pressed="true"]{background:#1450b4;color:#fff}
+html[data-theme="dark"] .cx-chip[aria-pressed="true"]{background:#2f6fe4}
+.cx-search{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 12px}
+.cx-item{display:block;width:100%;text-align:right;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;margin:7px 0;cursor:pointer;overflow-wrap:anywhere}
+.cx-item small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -894,6 +904,7 @@ html[data-theme="dark"] .way-inherited .achip,html[data-theme="dark"] .way-inher
 
 <div class="modal-bg" id="placeBg"><div class="modal" role="dialog" aria-modal="true" aria-label="פרטי בית עסק"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div><div id="placeContent"></div></div></div>
 
+<div class="modal-bg" id="complexBg"><div class="modal" role="dialog" aria-modal="true" aria-label="עסקים במתחם"><button class="modal-x" id="complexClose" aria-label="סגירה">✕</button><div class="grab"></div><div id="complexContent"></div></div></div>
 <div class="modal-bg" id="filterBg"><div class="modal filters" role="dialog" aria-modal="true" aria-label="סינון מתקדם"><button class="modal-x" data-close-modal aria-label="סגירה">✕</button><div class="grab"></div>
   <h2 style="margin:0">סינון מתקדם</h2><p style="color:var(--muted)" id="filterCount"></p>
   <label for="fCity">עיר</label><select id="fCity"><option value="">כל הערים</option></select>
@@ -1323,6 +1334,67 @@ function markerFor(p){
 }
 const clusterLayer=L.layerGroup();
 let _markerSig="";
+
+/* Feature 8 v43: shared complexes — display layer only, no data merge.
+   Verified complex = exact shared point + supporting address/city. */
+const COMPLEX_DEFS=[{id:"kiryon",label:"קריון",city:"קריית ביאליק",lat:32.825021,lng:35.079888,addr:"דרך עכו 192"}];
+const complexLayer=L.layerGroup().addTo(map);
+let _complexCache=null;
+function complexMembers(def){return places.filter(p=>p.geo_accuracy==="exact"&&p.lat===def.lat&&p.lng===def.lng)}
+function complexCandidates(def){const ids=new Set(complexMembers(def).map(p=>p.id));
+ return places.filter(p=>!ids.has(p.id)&&(p.address||"").includes(def.addr))}
+function complexForPlace(p){return COMPLEX_DEFS.find(d=>p.geo_accuracy==="exact"&&p.lat===d.lat&&p.lng===d.lng)||null}
+function renderComplexTags(){
+ complexLayer.clearLayers();
+ if(clusterMode)return;
+ const bounds=map.getBounds().pad(.25),fids=new Set(filtered.map(p=>p.id));
+ for(const def of COMPLEX_DEFS){
+  const members=complexMembers(def);
+  if(!members.length||!bounds.contains([def.lat,def.lng]))continue;
+  if(!members.some(p=>fids.has(p.id)))continue;
+  const shown=members.filter(p=>fids.has(p.id)).length;
+  const label=def.label+" · "+members.length+" עסקים";
+  L.marker([def.lat,def.lng],{keyboard:true,title:label,icon:L.divIcon({className:"",html:'<button type="button" class="complex-tag" aria-label="'+esc(label)+' — פתיחת רשימת המתחם">🏬 '+esc(label)+'</button>',iconSize:[150,36],iconAnchor:[75,18]})})
+   .on("click",()=>openComplex(def.id)).addTo(complexLayer);
+ }
+}
+let cxState={def:null,q:"",card:"all",cat:""};
+function cxFiltered(){
+ const def=cxState.def;let list=complexMembers(def);
+ if(cxState.card!=="all")list=list.filter(p=>p.card===cxState.card);
+ if(cxState.cat)list=list.filter(p=>(p._cats||String(p.category||"").split("|").map(x=>x.trim())).includes(cxState.cat));
+ if(cxState.q){const q=normQ(cxState.q);list=list.filter(p=>normQ([p.name,p.chain,p.category,p.address].join(" ")).includes(q))}
+ return list;
+}
+function openComplex(id){
+ const def=COMPLEX_DEFS.find(d=>d.id===id);if(!def)return;
+ cxState={def,q:"",card:"all",cat:""};
+ renderComplex();$("#complexBg").classList.add("show");
+}
+function renderComplex(){
+ const def=cxState.def,members=complexMembers(def),cands=complexCandidates(def),list=cxFiltered();
+ const ny=members.filter(p=>p.card==="yellow").length,nb=members.filter(p=>p.card==="blue").length;
+ const cats=[...new Set(members.flatMap(p=>p._cats||String(p.category||"").split("|").map(x=>x.trim())))].filter(Boolean);
+ const item=p=>'<button type="button" class="cx-item" data-cx-place="'+p.id+'"><bdi>'+de(p.name)+'</bdi> '+(p.card==="yellow"?"🟡":p.card==="blue"?"🔵":"🟣")+'<br><small>'+de(p.category)+' · '+de(p.city)+' · מיקום '+(p.geo_accuracy==="exact"?"מדויק":"מקורב")+'</small></button>';
+ $("#complexContent").innerHTML=
+  '<h2 style="margin:0">🏬 '+esc(def.label)+' · '+members.length+' עסקים</h2>'
+  +'<p style="color:var(--muted)">'+esc(def.city)+' · '+esc(def.addr)+' · 🟡 '+ny+' · 🔵 '+nb+' · נקודה מדויקת משותפת</p>'
+  +'<input class="cx-search" id="cxSearch" type="search" placeholder="חיפוש בתוך המתחם…" aria-label="חיפוש בתוך המתחם" value="'+esc(cxState.q)+'">'
+  +'<div class="cx-chips" role="group" aria-label="סינון לפי כרטיס">'
+  +[["all","הכול ("+members.length+")"],["yellow","🟡 צהוב ("+ny+")"],["blue","🔵 כחול ("+nb+")"]].map(([v,t])=>'<button type="button" class="cx-chip" data-cx-card="'+v+'" aria-pressed="'+(cxState.card===v)+'">'+t+'</button>').join("")
+  +'</div><div class="cx-chips" role="group" aria-label="סינון לפי קטגוריה">'
+  +'<button type="button" class="cx-chip" data-cx-cat="" aria-pressed="'+(!cxState.cat)+'">כל הקטגוריות</button>'
+  +cats.map(c=>'<button type="button" class="cx-chip" data-cx-cat="'+esc(c)+'" aria-pressed="'+(cxState.cat===c)+'">'+esc(c)+'</button>').join("")
+  +'</div><p aria-live="polite">מוצגים '+list.length+' מתוך '+members.length+' עסקים במתחם</p>'
+  +(list.length?list.map(item).join(""):'<p>אין עסקים במתחם לפי הסינון.</p>')
+  +(cands.length?'<h3 style="margin-top:22px">עסקים נוספים בסביבה – לא אומתו כחלק מהמתחם</h3><p style="color:var(--muted)">'+cands.length+' עסקים עם כתובת דומה, אינם נספרים ב-'+members.length+' המאומתים.</p>'+cands.map(item).join(""):"");
+ const si=$("#cxSearch");si.oninput=()=>{cxState.q=si.value;const pos=si.selectionStart;renderComplex();const n=$("#cxSearch");n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+ $$("[data-cx-card]").forEach(b=>b.onclick=()=>{cxState.card=b.dataset.cxCard;renderComplex()});
+ $$("[data-cx-cat]").forEach(b=>b.onclick=()=>{cxState.cat=b.dataset.cxCat;renderComplex()});
+ $$("[data-cx-place]").forEach(b=>b.onclick=()=>{$("#complexBg").classList.remove("show");openPlace(+b.dataset.cxPlace)});
+}
+document.addEventListener("click",e=>{if(e.target.id==="complexClose"||e.target.id==="complexBg")$("#complexBg").classList.remove("show")});
+
 function renderMarkers(){
  const z=map.getZoom();
  const _b=map.getBounds();const _sig=(window._filterVer||0)+"|"+z+"|"+clusterMode+"|"+(_b.getNorth?_b.getNorth().toFixed(3)+","+_b.getSouth().toFixed(3)+","+_b.getEast().toFixed(3)+","+_b.getWest().toFixed(3):"");
@@ -1351,6 +1423,7 @@ function renderMarkers(){
  yellowLayer.eachLayer(m=>{if(!want.has(m._pid))yellowLayer.removeLayer(m)});
  const labelCands=[];
  for(const p of filtered){if(p.geo_accuracy==="online"||p.geo_accuracy==="missing")continue;
+  if(complexForPlace(p))continue;
   if(!bounds.contains([p.lat,p.lng])){const old=markers.get(p.id);if(old){if(old.getTooltip())old.unbindTooltip();markerLayer.removeLayer(old);yellowLayer.removeLayer(old)}continue}
   const m=markerFor(p);m._pid=p.id;
   if(m._r!==r){m._r=r;m.setRadius(r)}
@@ -1382,6 +1455,7 @@ function renderMarkers(){
  }
  for(const[,m]of labelCands)if(!labeled.has(m)&&m.getTooltip())m.unbindTooltip();
  if(z<17)markers.forEach(m=>{if(m.getTooltip())m.unbindTooltip()});
+ renderComplexTags();
 }
 function hasActiveFilters(){return!!($("#search").value.trim()||activeChip!=="all"||F.city||F.cat||F.cui||F.kos!==""||F.opt||F.rad||F.geo||cardFilter!=="all")}
 function visiblePlaces(){
