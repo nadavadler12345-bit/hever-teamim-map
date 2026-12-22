@@ -576,7 +576,7 @@ button:active,.action:active{transform:scale(.98)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:340px){.icon-btn{width:44px;height:44px;min-width:44px}.brand h1{font-size:12.5px}}
-.achip button{width:36px;height:36px} /* inside 44px chip: target incl. padding */
+.achip button{width:44px;height:44px;min-width:44px;min-height:44px} /* QA v41: full 44px touch target */
 .place-hero h2{letter-spacing:-.01em}.panel h2{letter-spacing:-.01em}
 .detail .row{padding:2px 0}.detail .row+.row{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
 /* Phase 8 a11y contrast audit: every normal text >=4.5:1, large/icon/non-text >=3:1 */
@@ -785,6 +785,17 @@ html[data-theme="dark"] .way-dist{color:#9cc4ff;background:#17304f;border-color:
 .way-inherited>button{min-height:36px;padding:6px 12px;border-radius:999px;background:#fff;color:#92400E;border:1px solid #F59E0B;font-weight:800}
 html[data-theme="dark"] .way-inherited{background:#2A2110;color:#FCD34D;border-color:#57500F}
 html[data-theme="dark"] .way-inherited .achip,html[data-theme="dark"] .way-inherited>button{background:#1d2c3d;color:#FCD34D}
+/* v41 local: explicit filter-mode choice at the top of the way panel */
+.way-filter-box{background:var(--surface2);border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}
+.way-filter-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px}
+.way-filter-head b{font-size:16px}.way-filter-head span{color:var(--muted);font-size:13px;font-weight:650}
+.way-filter-count{margin:8px 0 0;font-size:13.5px;line-height:1.6;font-weight:750}
+.way-filter-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.way-filter-chips .achip{white-space:normal;overflow-wrap:anywhere}
+.way-filter-chips .achip small{font-weight:650;opacity:.85}
+.way-filter-chips .achip.inactive{background:var(--surface);color:var(--muted);border-color:var(--line)}
+.way-filter-chips>button{min-height:44px;padding:8px 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);font-weight:800}
+.way-filter-note{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.55;font-weight:650}
 </style>
 </head>
 <body>
@@ -1826,6 +1837,9 @@ function renderMine(){
  bindCards($("#mineContent"));
 }
 function setView(v){
+ const _prevViewName=view;
+ if(_prevViewName==="way"&&v!=="way"&&typeof leaveWayFilters==="function")leaveWayFilters();
+ if(v==="way"&&_prevViewName!=="way"&&typeof enterWayFilters==="function")enterWayFilters();
  view=v;
  document.body.classList.toggle("panel-open",v==="discover"||v==="mine"||v==="route"||v==="way");if(v==="discover"||v==="mine"||v==="route"||v==="way")$("#toast").classList.remove("show");
  $("#aboutPanel").classList.remove("show");$("#privacyPanel").classList.remove("show");
@@ -2059,6 +2073,12 @@ let wayState=(()=>{const v=lsJSON("hever-way",{});const o=(v&&typeof v==="object
   dev:[1,3,5,10].includes(+o.dev)?+o.dev:3,card:["blue","yellow","all"].includes(o.card)?o.card:"all",
   cat:String(o.cat||""),kosher:o.kosher==="1"?"1":"",sort:o.sort==="near"?"near":"along"}})();
 let wayResults=[],wayLimit=60,wayLayer=null,wayEnds=null,wayTotalKm=0,waySegShown={},waySegSig="",wayFilterItems=[];
+/* v41: the way panel owns its filter state. Default on entry is the whole
+   dataset ("all"); main-search filters apply only when the user explicitly
+   picks "filtered". Removing/resetting here is local to the route and never
+   mutates the main search (snapshot restored on exit as a safety net). */
+let wayFilterMode="all",wayExcluded=new Set(),wayMainSnapshot=null;
+let wayCounts={all:null,filtered:null,current:null},wayConditionItems=[],wayNonFilterNotes=[];
 /* Real routing is opt-in only: geometry lives in memory (never localStorage),
    keyed to the exact endpoints+mode it was fetched for. Default = air line. */
 let wayReal=null,wayConsent=false,wayBusy=false,wayMsg="";
@@ -2164,25 +2184,154 @@ async function fetchWayReal(){
  wayBusy=false;wayLimit=60;renderWay();
 }
 function wayZone(sKm,totalKm){return sKm<0?"before":sKm>totalKm?"after":"along"}
+/* --- v41: main-search snapshot (entry/exit) ---
+   The way panel never writes main-search state; the snapshot is a safety
+   net so returning to search restores it exactly as it was on entry. */
+const WAY_MAIN_FIELDS=["search","fCity","fCategory","fCuisine","fKosher","fOption","fGeo","fRadius"];
+function captureMainSearch(){
+ const o={activeChip,cardFilter,areaOnly,nlOff:[...nlOff],nlFor:_nlFor};
+ for(const id of WAY_MAIN_FIELDS){const el=$("#"+id);o[id]=el?el.value:""}
+ return o;
+}
+function restoreMainSearch(snap){
+ if(!snap)return;
+ if(JSON.stringify(captureMainSearch())===JSON.stringify(snap))return;
+ for(const id of WAY_MAIN_FIELDS){const el=$("#"+id);if(el)el.value=snap[id]||""}
+ activeChip=snap.activeChip;cardFilter=snap.cardFilter;areaOnly=!!snap.areaOnly;
+ _nlFor=snap.nlFor;nlOff=new Set(snap.nlOff||[]);
+ try{localStorage.setItem("hever-card",cardFilter)}catch(e){}
+ if(typeof syncChips==="function")syncChips();
+ if(typeof syncCardSeg==="function")syncCardSeg();
+ const ab=$("#areaBtn");if(ab)ab.setAttribute("aria-pressed",String(areaOnly));
+ applyFilters();
+}
+function enterWayFilters(){
+ wayMainSnapshot=captureMainSearch();
+ wayFilterMode="all"; /* default: whole dataset, no inherited filters */
+ wayExcluded=new Set();
+}
+function leaveWayFilters(){
+ restoreMainSearch(wayMainSnapshot);
+ wayMainSnapshot=null;
+}
+/* --- v41: unified filter conditions ---
+   Every condition that can narrow the route, from the main search and from
+   the way panel itself, as one deduplicated list. Identical conditions
+   (e.g. kosher from NL + quick chip + advanced + panel) merge into a single
+   chip whose predicates are ANDed, so counts match the real filtered set
+   and removing the chip removes the condition everywhere in the route.
+   mainPreds apply only in "filtered" mode; panelPreds always apply.
+   Removal is local: the key goes into wayExcluded and a panel field, if
+   any, is cleared — main-search state is never touched. */
+function wayConditions(){
+ readFilters();
+ const items=[],byKey=new Map();
+ const add=(key,label,source,pred,panelField)=>{
+  let it=byKey.get(key);
+  if(!it){it={key,label,sources:[],mainPreds:[],panelPreds:[],panelField:null};byKey.set(key,it);items.push(it)}
+  if(!it.sources.includes(source))it.sources.push(source);
+  (source==="panel"?it.panelPreds:it.mainPreds).push(pred);
+  if(panelField)it.panelField=panelField;
+  return it;
+ };
+ const cardLabel=v=>v==="yellow"?"🟡 כרטיס צהוב":v==="blue"?"🔵 כרטיס כחול":"🔵🟡 שני הכרטיסים";
+ const cardPred=v=>p=>v==="both"?p.card==="both":(p.card===v||p.card==="both");
+ const kosherPred=v=>p=>p.kosher===(v==="1");
+ const catPred=v=>p=>(p._cats||p.category.split("|").map(x=>x.trim())).includes(v);
+ const optPred=v=>p=>(p.options||[]).includes(v);
+ /* effective card: NL card overrides the saved cardFilter in matches();
+    they are one condition here, so removing it cannot resurrect a hidden
+    underlying card. The label says when an underlying card exists. */
+ const nlCard=nlPart("card"),effCard=nlCard?nlCard.value:cardFilter;
+ if(effCard!=="all"){
+  const it=add("card:"+effCard,cardLabel(effCard),nlCard?"nl":"main",cardPred(effCard));
+  if(nlCard&&cardFilter!=="all"&&cardFilter!==effCard)
+   it.label+=" (בחיפוש הראשי שמור "+(cardFilter==="yellow"?"צהוב":"כחול")+")";
+ }
+ const nlCity=nlPart("city");
+ if(nlCity){
+  const termKey=F.q?"term:"+normQ(F.q):null;
+  add("city:"+normQ(nlCity.value),"📍 עיר: "+nlCity.value,"nl",(p,excluded)=>{
+   const t=normQ(nlCity.value),c=p._nci||normQ(p.city||"");
+   const hasTerm=!!(termKey&&!(excluded&&excluded.has(termKey)));
+   const phraseHit=!hasTerm&&[t,t.replace(/קריית/g,"קרית"),t.replace(/קרית/g,"קריית")]
+    .some(ph=>(searchIndex.get(p.id)||"").includes(ph));
+   return cityEq(c,t)||phraseHit;
+  });
+ }
+ if(nlPart("kosher"))add("kosher:1","✓ כשר","nl",kosherPred("1"));
+ if(nlPart("nonkosher"))add("kosher:0","לא כשר","nl",kosherPred("0"));
+ if(nlPart("online"))add("online","🌐 אונליין","nl",p=>p.fulfillment==="online");
+ const nlOpt=nlPart("option");
+ if(nlOpt)add("option:"+nlOpt.value,"אפשרות: "+nlOpt.value,"nl",optPred(nlOpt.value));
+ if(F.q){
+  const isCat=catList.some(c=>normQ(c)===normQ(F.q));
+  add(isCat?"cat:"+normQ(F.q):"term:"+normQ(F.q),
+      (nlState?"חיפוש: ":"חיפוש: ")+($("#search").value.trim()||F.q),
+      nlState?"nl":"main",
+      p=>fuzzyHit(searchIndex.get(p.id)||"",F.q,p.id));
+ }
+ if(activeChip==="both")add("card:both",cardLabel("both"),"chip",cardPred("both"));
+ if(activeChip==="online")add("online","🌐 אונליין","chip",p=>p.fulfillment==="online");
+ if(activeChip==="kosher")add("kosher:1","✓ כשר","chip",kosherPred("1"));
+ if(activeChip==="nonkosher")add("kosher:0","לא כשר","chip",kosherPred("0"));
+ if(activeChip==="delivery")add("option:משלוחים","אפשרות: משלוחים","chip",optPred("משלוחים"));
+ if(activeChip==="pickup")add("option:איסוף עצמי","אפשרות: איסוף עצמי","chip",optPred("איסוף עצמי"));
+ if(activeChip==="dine")add("option:ישיבה במסעדה","אפשרות: ישיבה במסעדה","chip",optPred("ישיבה במסעדה"));
+ if(activeChip==="favorites")add("favorites","❤️ מועדפים","chip",p=>favorites.has(p.id));
+ if(F.city)add("city:"+normQ(F.city),"📍 עיר: "+F.city,"main",p=>p.city===F.city);
+ if(F.cat)add("cat:"+normQ(F.cat),"קטגוריה: "+F.cat,"main",catPred(F.cat));
+ if(F.cui)add("cuisine:"+normQ(F.cui),"מטבח: "+F.cui,"main",p=>(p.cuisines||[]).includes(F.cui));
+ if(F.kos!=="")add("kosher:"+F.kos,F.kos==="1"?"✓ כשר":"לא כשר","main",kosherPred(F.kos));
+ if(F.opt)add("option:"+F.opt,"אפשרות: "+F.opt,"main",optPred(F.opt));
+ if(F.geo)add("geo:"+F.geo,"דיוק מיקום: "+({exact:"מדויק לפי כתובת",approx:"מקורב",missing:"חסר מיקום",online:"אונליין בלבד"}[F.geo]||F.geo),
+  "main",p=>geoInfo(p).k===F.geo);
+ if(F.rad)add("radius:"+F.rad,"מרחק: עד "+F.rad+" ק״מ מהמיקום שלי","main",
+  p=>!!(userPos&&hasMapPin(p)&&distKm(userPos,p)<=+F.rad));
+ /* panel's own explicit filters — visible chips too, never silent */
+ if(wayState.card!=="all")add("card:"+wayState.card,cardLabel(wayState.card),"panel",cardPred(wayState.card),"card");
+ if(wayState.cat)add("cat:"+normQ(wayState.cat),"קטגוריה: "+wayState.cat,"panel",catPred(wayState.cat),"cat");
+ if(wayState.kosher==="1")add("kosher:1","✓ כשר","panel",kosherPred("1"),"kosher");
+ /* contradictory NL search stays empty in filtered mode until one side is
+    removed locally; it is not a removable chip of its own */
+ if(nlState&&nlState.impossible&&byKey.has("kosher:1")&&byKey.has("kosher:0")
+    &&!wayExcluded.has("kosher:1")&&!wayExcluded.has("kosher:0"))
+  add("contradiction","סתירה בחיפוש: כשר + לא כשר","nl",()=>false);
+ /* recognised NL parts that honestly do not filter (no data) */
+ wayNonFilterNotes=[];
+ for(const part of nlActive())
+  if(["open","parking","near"].includes(part.kind))
+   wayNonFilterNotes.push(part.label+" — לא סונן (אין נתון במאגר)");
+ if(areaOnly)wayNonFilterNotes.push("אזור המפה פעיל בחיפוש הראשי — אינו מצמצם את המסלול");
+ return items;
+}
+function wayConditionPasses(it,p,mode,excluded){
+ if(excluded&&excluded.has(it.key))return true;
+ const preds=mode==="filtered"?[...it.mainPreds,...it.panelPreds]:it.panelPreds;
+ return preds.every(fn=>fn(p,excluded));
+}
 function computeWay(){
  const A=resolveEndpoint(wayState.from),B=resolveEndpoint(wayState.to);
  wayEnds=(A&&B)?{A,B}:null;wayResults=[];wayTotalKm=0;
- if(!wayEnds)return null;
- /* Base is exactly the main-screen filtered set (inherited filters are
-    shown as removable chips in the panel). An empty filtered set stays
-    empty — never silently widened back to all places. */
- const base=filtered||[];
+ wayConditionItems=wayConditions();
+ wayFilterItems=wayConditionItems;
+ if(!wayEnds){wayCounts={all:null,filtered:null,current:null};return null}
  const real=wayRealActive();
- for(const p of base){
+ /* corridor candidates once, from the whole dataset; filter mode only
+    decides which candidates are shown — distance/deviation never change */
+ const candidates=[];
+ for(const p of places){
   if(!hasMapPin(p))continue;
-  if(wayState.card!=="all"&&p.card!==wayState.card&&p.card!=="both")continue;
-  if(wayState.cat&&!(p._cats||[]).includes(wayState.cat))continue;
-  if(wayState.kosher==="1"&&p.kosher!==true)continue;
   const r=real?polyDistKm(p,wayReal.pts,wayState.dev):segDistKm(p,A,B);
   wayTotalKm=r.totalKm||wayTotalKm;
-  if(r.d<=wayState.dev)wayResults.push({p,d:r.d,t:r.t,sKm:r.sKm,totalKm:r.totalKm,zone:wayZone(r.sKm,r.totalKm)});
+  if(r.d<=wayState.dev)candidates.push({p,d:r.d,t:r.t,sKm:r.sKm,totalKm:r.totalKm,zone:wayZone(r.sKm,r.totalKm)});
  }
  if(!wayTotalKm)wayTotalKm=havKm(A,B);
+ const pick=mode=>candidates.filter(r=>wayConditionItems.every(it=>wayConditionPasses(it,r.p,mode,wayExcluded)));
+ const all=pick("all"),filteredRes=pick("filtered");
+ wayCounts={all:all.length,filtered:filteredRes.length,
+  current:wayFilterMode==="filtered"?filteredRes.length:all.length};
+ wayResults=wayFilterMode==="filtered"?filteredRes:all;
  /* "along" display order: the route itself first (grouped into segments),
     then the separate before-origin / after-destination groups. Inside every
     group, order is sKm ascending (travel direction origin -> destination),
@@ -2191,33 +2340,61 @@ function computeWay(){
  wayResults.sort(wayState.sort==="near"
   ?(x,y)=>x.d-y.d||x.sKm-y.sKm
   :(x,y)=>zr(x.zone)-zr(y.zone)||x.sKm-y.sKm||x.d-y.d);
- const sig=[A.lat.toFixed(5),A.lng.toFixed(5),B.lat.toFixed(5),B.lng.toFixed(5),wayState.dev,wayState.card,wayState.cat,wayState.kosher,wayState.sort,real?wayReal.key:"air",typeof _fitSigNow==="function"?_fitSigNow():"",base.length].join("|");
+ const sig=[A.lat.toFixed(5),A.lng.toFixed(5),B.lat.toFixed(5),B.lng.toFixed(5),wayState.dev,
+  wayState.card,wayState.cat,wayState.kosher,wayState.sort,real?wayReal.key:"air",
+  wayFilterMode,[...wayExcluded].sort().join(","),wayConditionItems.map(it=>it.key).join(","),
+  wayCounts.all,wayCounts.filtered].join("|");
  if(sig!==waySegSig){waySegSig=sig;waySegShown={}}
  return wayEnds;
 }
-/* Inherited main-screen filters, as visible removable chips. Mirrors the
-   criteria matches() applies to build `filtered`, so nothing filters the
-   route silently. */
-function wayInheritedFilters(){
- const items=[];const q=$("#search").value.trim();
- if(nlState){for(const part of nlActive())items.push({label:part.label,clear:()=>{nlOff.add(part.key)}});
-  if(q)items.push({label:"ניקוי החיפוש: "+q,clear:()=>{$("#search").value="";nlOff=new Set();nlState=null}});
- }else if(q)items.push({label:"חיפוש: "+q,clear:()=>{$("#search").value=""}});
- if(activeChip!=="all"){const c=CHIPS.find(x=>x[0]===activeChip);
-  items.push({label:c?c[1]:activeChip,clear:()=>{activeChip="all";$$("#chips .chip").forEach(x=>{const on=x.dataset.chip==="all";x.classList.toggle("active",on);x.setAttribute("aria-pressed",on)})}})}
- [["fCity","עיר"],["fCategory","קטגוריה"],["fCuisine","מטבח"],["fKosher","כשרות"],["fOption","אפשרות"],["fGeo","דיוק מיקום"],["fRadius","מרחק"]].forEach(([id,label])=>{const el=$("#"+id);const v=el?el.value:"";
-  if(v)items.push({label:label+": "+(id==="fKosher"?(v==="1"?"כשר":"לא כשר"):id==="fGeo"?({exact:"מדויק לפי כתובת",approx:"מקורב",missing:"חסר מיקום",online:"אונליין בלבד"}[v]||v):id==="fRadius"?"עד "+v+" ק״מ":v),clear:()=>{el.value=""}})});
- if(cardFilter!=="all"&&!nlPart("card"))items.push({label:cardFilter==="yellow"?"🟡 כרטיס צהוב":"🔵 כרטיס כחול",
-  clear:()=>{cardFilter="all";localStorage.setItem("hever-card","all");syncCardSeg()}});
- return items;
+/* Filter-mode choice + chips, at the TOP of the panel above the form. */
+function wayFilterHTML(){
+ const srcLabel={main:"חיפוש ראשי",nl:"שפה טבעית",chip:"צ׳יפ מהיר",panel:"פאנל המסלול"};
+ const fmt=n=>n==null?"—":n.toLocaleString("he-IL");
+ const mainItems=wayConditionItems.filter(it=>it.mainPreds.length);
+ const activeItems=wayConditionItems.filter(it=>!wayExcluded.has(it.key)
+  &&(wayFilterMode==="filtered"?true:it.panelPreds.length>0));
+ const excludedItems=wayConditionItems.filter(it=>wayExcluded.has(it.key)&&it.mainPreds.length);
+ const inactiveMain=wayFilterMode==="all"?mainItems.filter(it=>!wayExcluded.has(it.key)):[];
+ const chip=(it,i,removable)=>`<span class="achip${removable?"":" inactive"}">${esc(it.label)}`
+  +`<small>(${it.sources.map(x=>srcLabel[x]||x).join(" + ")})</small>`
+  +(removable?`<button data-wayfilter="${i}" aria-label="הסרת המסנן ${esc(it.label)} מהמסלול בלבד">✕</button>`:"")
+  +`</span>`;
+ let h=`<div class="way-filter-box">
+  <div class="way-filter-head"><b>מסננים במסלול</b><span>ברירת המחדל: על כל המאגר. החיפוש הראשי לא משתנה.</span></div>
+  <div class="seg" id="wayFilterMode" role="group" aria-label="בחירת מסננים למסלול" style="grid-template-columns:1fr 1fr">
+   <button data-waymode="all" aria-pressed="${wayFilterMode==="all"}">על כל המאגר (${fmt(wayCounts.all)})</button>
+   <button data-waymode="filtered" aria-pressed="${wayFilterMode==="filtered"}">עם מסנני החיפוש הראשי (${fmt(wayCounts.filtered)})</button>
+  </div>`;
+ if(wayCounts.current==null)
+  h+=`<p class="way-filter-count" role="status">בחרו מוצא ויעד — מספרי התוצאות בשני המצבים יוצגו כאן, לפי אותו מסלול ואותה סטייה.</p>`;
+ else
+  h+=`<p class="way-filter-count" role="status">במצב הנוכחי: ${fmt(wayCounts.current)} תוצאות · ללא מסנני החיפוש הראשי: ${fmt(wayCounts.all)} · עם מסנני החיפוש הראשי: ${fmt(wayCounts.filtered)} (לפי אותו מסלול, אותה סטייה ומסנני הפאנל).</p>`;
+ if(activeItems.length||excludedItems.length||inactiveMain.length){
+  h+=`<div class="way-filter-chips">`;
+  if(activeItems.length)h+=`<span><b>פעילים במסלול:</b></span>`
+   +activeItems.map(it=>chip(it,wayConditionItems.indexOf(it),it.key!=="contradiction")).join("");
+  if(inactiveMain.length)h+=`<span><b>בחיפוש הראשי, לא פעילים במסלול:</b></span>`
+   +inactiveMain.map(it=>chip(it,wayConditionItems.indexOf(it),false)).join("");
+  if(excludedItems.length)h+=`<span><b>הוסרו מהמסלול בלבד:</b></span>`
+   +excludedItems.map(it=>`<span class="achip inactive">${esc(it.label)}<button data-wayrestore="${wayConditionItems.indexOf(it)}" aria-label="החזרת המסנן ${esc(it.label)} למסלול">+</button></span>`).join("");
+  if(activeItems.length||excludedItems.length)
+   h+=`<button data-wayfilter-reset="1">איפוס מסנני המסלול</button>`;
+  h+=`</div>`;
+ }else{
+  h+=`<p class="way-filter-note">אין מסננים פעילים — החישוב על כל ${placesText(places.length)} במאגר.</p>`;
+ }
+ if(wayNonFilterNotes.length)
+  h+=`<p class="way-filter-note">${wayNonFilterNotes.map(esc).join(" · ")}</p>`;
+ h+=`</div>`;
+ return h;
 }
-function wayInheritedHTML(){
- wayFilterItems=wayInheritedFilters();
- if(!wayFilterItems.length)
-  return `<div class="route-note">אין מסננים פעילים מהחיפוש הראשי — החישוב על כל ${placesText(places.length)} במאגר (לפני מסנני הפאנל).</div>`;
- return `<div class="way-inherited" role="status"><span>⚠️ מסננים פעילים מהחיפוש הראשי משפיעים על התוצאות (${placesText(filtered.length)} במסננים):</span>`
-  +wayFilterItems.map((it,i)=>`<span class="achip">${esc(it.label)}<button data-wayfilter="${i}" aria-label="הסרת מסנן ${esc(it.label)}">✕</button></span>`).join("")
-  +`<button data-wayfilter-reset="1">איפוס כל המסננים</button></div>`;
+function clearWayPanelField(it){
+ if(!it||!it.panelField)return;
+ if(it.panelField==="card")wayState.card="all";
+ if(it.panelField==="cat")wayState.cat="";
+ if(it.panelField==="kosher")wayState.kosher="";
+ saveWay();
 }
 function drawWayLine(){
  if(wayLayer){try{map.removeLayer(wayLayer)}catch(e){}wayLayer=null}
@@ -2240,7 +2417,14 @@ function fmtWayDist(d){return d<1?Math.round(d*1000)+" מ׳":d.toFixed(d<10?1:0)
 function renderWay(){
  const box=$("#wayContent");if(!box)return;
  const ae=document.activeElement;
- const focusId=ae&&(ae.id==="wayFrom"||ae.id==="wayTo")?ae.id:null;
+ const inWay=!!(ae&&ae.closest&&ae.closest("#wayContent"));
+ const focusId=inWay&&ae.id?ae.id:null;
+ /* keyboard: re-rendering must not drop focus from mode/chip/reset buttons */
+ const focusSel=inWay&&!focusId&&ae.dataset
+  ?(ae.dataset.waymode?`[data-waymode="${ae.dataset.waymode}"]`
+   :ae.dataset.wayfilter!=null?`[data-wayfilter="${ae.dataset.wayfilter}"]`
+   :ae.dataset.wayrestore!=null?`[data-wayrestore="${ae.dataset.wayrestore}"]`
+   :ae.dataset.wayfilterReset!=null?"[data-wayfilter-reset]":null):null;
  const selS=focusId?ae.selectionStart:null,selE=focusId?ae.selectionEnd:null;
  const ends=computeWay();drawWayLine();
  const epVal=ep=>ep?(ep.type==="me"?"המיקום שלי":ep.label||ep.value):"";
@@ -2251,6 +2435,7 @@ function renderWay(){
   :"אמצעי תחבורה (העדפה בלבד — החישוב אווירי)";
  const needMe=(wayState.from&&wayState.from.type==="me"||wayState.to&&wayState.to.type==="me")&&!userPos;
  box.innerHTML=`
+  ${wayFilterHTML()}
   ${wayRealActive()
    ?`<div class="route-note">מצב פעיל: <b>מסלול כביש אמיתי</b> (${wayState.mode==="walk"?"הליכה":"רכב"}) מ-OSRM / OpenStreetMap, אורך כ-${wayReal.roadKm.toFixed(0)} ק״מ. המרחק של כל עסק הוא המרחק הניצב מגיאומטריית המסלול. לא מוצג זמן הגעה. עסק עם מיקום מקורב (${geoStats().pct(geoStats().approx)} מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת.</div>`
    :`<div class="route-note">מצב פעיל: <b>קו אווירי משוער, לא מסלול כביש</b> — חישוב מקומי בלבד, שום נקודה לא יוצאת מהמכשיר. לא מוצגים מרחק נסיעה או זמן הגעה. עסק עם מיקום מקורב (${geoStats().pct(geoStats().approx)} מהמאגר) עלול להיות רחוק יותר בפועל; הכתובת הכתובה קובעת.</div>`}
@@ -2291,7 +2476,7 @@ function renderWay(){
    <button id="wayShowMap" ${ends?"":"disabled"}>🗺️ הצגה על המפה</button>
    <button id="wayClear">ניקוי</button>
   </div>
-  ${wayInheritedHTML()}<div id="wayResults">${wayResultsHTML(ends,needMe)}</div>`;
+  <div id="wayResults">${wayResultsHTML(ends,needMe)}</div>`;
  const readEndsSilent=()=>{const f=parseEndpoint($("#wayFrom").value),t=parseEndpoint($("#wayTo").value);
   if(f===undefined||t===undefined){const r=$("#wayResults");if(r)r.innerHTML='<div class="empty">לא זיהינו מוצא או יעד — בחרו עיר מהרשימה או שם עסק קיים במאגר.</div>';return false}
   wayState.from=f;wayState.to=t;wayDraft={from:$("#wayFrom").value,to:$("#wayTo").value};return true};
@@ -2310,9 +2495,9 @@ function renderWay(){
  $("#wayShowMap").onclick=()=>{if(!wayEnds)return;setView("map");drawWayLine();
   setTimeout(()=>flyBounds(L.latLngBounds([[wayEnds.A.lat,wayEnds.A.lng],[wayEnds.B.lat,wayEnds.B.lng]]).pad(.15)),80)};
  $("#wayDev").onchange=e=>{if(!readEndsSilent())return;wayState.dev=+e.target.value;saveWay();wayLimit=60;renderWay()};
- $("#wayCard").onchange=e=>{if(!readEndsSilent())return;wayState.card=e.target.value;saveWay();wayLimit=60;renderWay()};
- $("#wayCat").onchange=e=>{if(!readEndsSilent())return;wayState.cat=e.target.value;saveWay();wayLimit=60;renderWay()};
- $("#wayKosher").onchange=e=>{if(!readEndsSilent())return;wayState.kosher=e.target.value;saveWay();wayLimit=60;renderWay()};
+ $("#wayCard").onchange=e=>{if(!readEndsSilent())return;wayState.card=e.target.value;wayExcluded.delete("card:"+wayState.card);saveWay();wayLimit=60;renderWay()};
+ $("#wayCat").onchange=e=>{if(!readEndsSilent())return;wayState.cat=e.target.value;if(wayState.cat)wayExcluded.delete("cat:"+normQ(wayState.cat));saveWay();wayLimit=60;renderWay()};
+ $("#wayKosher").onchange=e=>{if(!readEndsSilent())return;wayState.kosher=e.target.value;if(wayState.kosher)wayExcluded.delete("kosher:1");saveWay();wayLimit=60;renderWay()};
  $$("#wayMode button").forEach(b=>b.onclick=()=>{if(!readEndsSilent())return;wayState.mode=b.dataset.mode;saveWay();renderWay()});
  $$("#waySort button").forEach(b=>b.onclick=()=>{if(!readEndsSilent())return;wayState.sort=b.dataset.sort;saveWay();wayLimit=60;renderWay()});
  const wc=$("#wayConsent");if(wc)wc.onchange=e=>{wayConsent=e.target.checked;if(!wayConsent){wayReal=null;wayMsg=""}renderWay()};
@@ -2322,6 +2507,7 @@ function renderWay(){
  $("#wayTo").addEventListener("input",syncDraft);
  if(focusId){const el=$("#"+focusId);if(el){el.focus();try{el.setSelectionRange(selS,selE)}catch(e){}}}
  bindWayCards();
+ if(focusSel){const el=box.querySelector(focusSel)||box.querySelector("[data-waymode]");if(el)el.focus()}
 }
 function fmtSKm(r,real){
  if(r.zone==="before")return "לפני נקודת המוצא · כ־"+fmtWayDist(-r.sKm)+" לפניו";
@@ -2380,7 +2566,9 @@ function wayResultsHTML(ends,needMe){
  if(needMe)return `<div class="empty">נדרש אישור מיקום כדי לחשב מהמיקום שלכם. המיקום משמש לחישוב במכשיר בלבד — לא נשמר ולא נשלח לשרת.<br><br><button class="action primary" id="wayAskLoc" style="padding:12px 22px">אפשרו מיקום</button></div>`;
  if(!ends)return `<div class="empty">לא הצלחנו למקם את המוצא או היעד במפה. נסו עיר אחרת או שם עסק עם מיקום.</div>`;
  if(!wayResults.length)
-  return `<div class="empty">אין עסקים עד ${wayState.dev} ק״מ ${wayRealActive()?"מהמסלול האמיתי":"מהקו האווירי"} ${esc(ends.A.label)} ← ${esc(ends.B.label)} במסננים הנוכחיים.<br>נסו להגדיל את הסטייה או לנקות מסננים.</div>`;
+  return `<div class="empty">אין עסקים עד ${wayState.dev} ק״מ ${wayRealActive()?"מהמסלול האמיתי":"מהקו האווירי"} ${esc(ends.A.label)} ← ${esc(ends.B.label)} במסננים הנוכחיים.`
+   +(wayFilterMode==="filtered"&&wayCounts.all>0?`<br>ללא מסנני החיפוש הראשי יש ${wayCounts.all.toLocaleString("he-IL")} תוצאות באותו מסלול — אפשר לעבור ל״על כל המאגר״ בראש הפאנל.`:"")
+   +`<br>נסו להגדיל את הסטייה או לאפס את מסנני המסלול.</div>`;
  const real=wayRealActive();
  const head=`<h3 class="sec">${placesText(wayResults.length)} עד ${wayState.dev} ק״מ ${real?"מהמסלול האמיתי":"מהקו (אווירי, משוער)"}</h3>`;
  if(wayState.sort==="near"){
@@ -2409,12 +2597,19 @@ function wayResultsHTML(ends,needMe){
   +(shownCount<wayResults.length?`<button class="action primary" id="wayShowAll" style="padding:12px 22px">הצגת כל התוצאות (${wayResults.length.toLocaleString("he-IL")})</button>`:"");
 }
 function bindWayCards(){
+ $$("#wayContent [data-waymode]").forEach(b=>b.onclick=()=>{
+  wayFilterMode=b.dataset.waymode==="filtered"?"filtered":"all";
+  wayLimit=60;renderWay()});
  $$("#wayContent [data-wayfilter]").forEach(b=>b.onclick=()=>{
-  const it=wayFilterItems[+b.dataset.wayfilter];if(!it)return;
-  it.clear();wayLimit=60;applyFilters();renderWay()});
+  const it=wayConditionItems[+b.dataset.wayfilter];if(!it)return;
+  wayExcluded.add(it.key);clearWayPanelField(it);
+  wayLimit=60;renderWay()});
+ $$("#wayContent [data-wayrestore]").forEach(b=>b.onclick=()=>{
+  const it=wayConditionItems[+b.dataset.wayrestore];if(!it)return;
+  wayExcluded.delete(it.key);wayLimit=60;renderWay()});
  $$("#wayContent [data-wayfilter-reset]").forEach(b=>b.onclick=()=>{
-  [...wayFilterItems].reverse().forEach(it=>it.clear());
-  wayLimit=60;applyFilters();renderWay()});
+  for(const it of wayConditionItems){if(it.mainPreds.length)wayExcluded.add(it.key);clearWayPanelField(it)}
+  wayLimit=60;renderWay()});
  $$("#wayContent [data-wayseg]").forEach(b=>b.onclick=()=>{
   const id=b.dataset.wayseg;waySegShown[id]=(waySegShown[id]||10)+30;renderWay()});
  const sa=$("#wayShowAll");if(sa)sa.onclick=()=>{waySegShown.__all=true;renderWay()};
