@@ -868,7 +868,7 @@ html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
     <button class="icon-btn" id="shareBtn" aria-label="שתפו את המפה" title="שתפו את המפה">↗</button>
   </div>
   <div class="searchrow">
-    <div class="ac" style="flex:1"><label class="search">🔎<input id="search" type="text" aria-label="חיפוש עסק, עיר או קטגוריה" placeholder="חיפוש עסק, עיר, או משפט: פיצה כשרה בתל אביב…" autocomplete="off" enterkeyhint="search" inputmode="search" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="acList"><button type="button" id="clearSearch" aria-label="ניקוי חיפוש">✕</button></label><div class="ac-list" id="acList" role="listbox"></div></div>
+    <div class="ac" style="flex:1"><label class="search">🔎<input id="search" type="text" aria-label="חיפוש עסק, עיר או קטגוריה" placeholder="חיפוש עסק, עיר, או משפט: פיצה כשרה בתל אביב…" autocomplete="off" enterkeyhint="search" inputmode="search" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acList"><button type="button" id="clearSearch" aria-label="ניקוי חיפוש">✕</button></label><div class="ac-list" id="acList" role="listbox"></div></div>
     <button class="filter-btn" id="filterBtn">סינון</button>
   </div>
   <div class="cardseg" id="cardSeg" role="group" aria-label="בחירת כרטיס"><button data-card="blue" aria-pressed="false"><span class="dot b"></span>חבר טעמים</button><button data-card="yellow" aria-pressed="false"><span class="dot y"></span>חבר של קבע</button><button data-card="all" aria-pressed="true"><span class="dot b"></span><span class="dot y"></span>הכול</button></div>
@@ -3205,9 +3205,10 @@ $("#suggestBtn").onclick=()=>{
  const body=encodeURIComponent("שם העסק: \nעיר וכתובת: \nקטגוריה: \nכשרות: \nהאם מכבד את הכרטיס הכחול: ");
  window.open(REPO+"/issues/new?title="+title+"&body="+body,"_blank","noopener");
 };
+let acEscaped=false; /* Escape closed menu: do not reopen until new entry/typing */
 function handleEscape(){if($("#ssDelBg").classList.contains("open")){ssCloseDelete();return true}
  if($("#ssModalBg").classList.contains("open")){ssCloseModal();return true}
- if($("#acList").classList.contains("show")){hideAC();return true}
+ if($("#acList").classList.contains("show")){hideAC();acEscaped=true;return true}
  if($("#layerMenu").classList.contains("show")||$("#mapLegend").classList.contains("show")){$("#layerMenu").classList.remove("show");$("#mapLegend").classList.remove("show");$("#legendBtn").setAttribute("aria-expanded","false");$("#layerBtn").setAttribute("aria-expanded","false");return true}
  for(const id of["reportBg","settingsBg","filterBg","compareBg"]){if($("#"+id).classList.contains("show")){$("#"+id).classList.remove("show");return true}}
  if($("#placeBg").classList.contains("show")){closePlace();return true}
@@ -3270,16 +3271,17 @@ function openSharedList(raw){
 /* recent searches */
 function recentSearches(){return lsJSON("hever-recent",[]).filter(x=>typeof x==="string").slice(0,6)}
 function saveRecent(q){q=(q||"").trim();if(q.length<2)return;const r=[q,...recentSearches().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6);localStorage.setItem("hever-recent",JSON.stringify(r))}
-function showRecent(){const r=recentSearches();const box=$("#acList");if(!r.length||$("#search").value.trim())return;
- box.innerHTML='<div style="padding:8px 14px 2px;color:var(--muted);font-size:12px">חיפושים אחרונים</div>'+r.map(q=>`<button role="option" data-recent="${esc(q)}"><span>🕘 ${esc(q)}</span><small>חיפוש</small></button>`).join("")
- +'<button role="option" data-clear-recent="1"><span style="color:var(--muted)">נקה היסטוריית חיפוש</span><small></small></button>';
+function showRecent(){if(acEscaped)return;const r=recentSearches();const box=$("#acList");if(!r.length||$("#search").value.trim())return;
+ box.innerHTML='<div aria-hidden="true" style="padding:8px 14px 2px;color:var(--muted);font-size:12px">חיפושים אחרונים</div>'+r.map((q,i)=>`<button role="option" id="ac-recent-${i}" aria-selected="false" tabindex="-1" data-recent="${esc(q)}"><span>🕘 ${esc(q)}</span><small>חיפוש</small></button>`).join("")
+ +'<button role="option" id="ac-recent-clear" aria-selected="false" tabindex="-1" data-clear-recent="1"><span style="color:var(--muted)">נקה היסטוריית חיפוש</span><small></small></button>';
  box.classList.add("show");$("#search").setAttribute("aria-expanded","true");
  box.querySelectorAll("[data-recent]").forEach(b=>b.onclick=()=>{$("#search").value=b.dataset.recent;hideAC();saveRecent(b.dataset.recent);applyFilters(true)});
  const cl=box.querySelector("[data-clear-recent]");if(cl)cl.onclick=()=>{localStorage.removeItem("hever-recent");hideAC();toast("היסטוריית החיפוש נוקתה")};
 }
 $("#search").addEventListener("focus",showRecent);
+document.querySelector(".ac").addEventListener("focusout",e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget)){hideAC();acEscaped=false}});
 $("#search").addEventListener("keydown",e=>{
- const btns=$$("#acList button[data-ac],#acList button[data-recent]");
+ const btns=$$("#acList button[data-ac],#acList button[data-recent],#acList button[data-clear-recent]");
  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!btns.length)return;e.preventDefault();
   let i=btns.findIndex(b=>b.getAttribute("aria-selected")==="true");
   i=e.key==="ArrowDown"?Math.min(i+1,btns.length-1):Math.max(i-1,0);
@@ -3306,7 +3308,7 @@ function acMatch(text,q){
  if(words.every(w=>nt.includes(w)||(SYN_N[w]&&nt.includes(SYN_N[w]))))return 3;
  if(nq.length>=(/[\u05D0-\u05EA]/.test(nq)?5:4)&&nt.split(/\s+/).some(h=>Math.abs(h.length-nq.length)<=1&&lev(h,nq)<=1))return 4;
  return -1}
-$("#search").addEventListener("input",()=>{
+$("#search").addEventListener("input",()=>{acEscaped=false;
  const raw=$("#search").value.trim();const q=normQ(raw);
  if(q.length<2){if(raw.length===0)showRecent();else hideAC();return}
  if(parseNL(raw)){hideAC();return}
@@ -3327,8 +3329,8 @@ $("#search").addEventListener("input",()=>{
  cand.sort((a,b)=>a.score-b.score||a.t.length-b.t.length);
  acItems=cand.slice(0,8);
  const box=$("#acList");
- if(!acItems.length){if(cardFilter!=="all"){const box=$("#acList");box.innerHTML=`<button role="option" id="ac-opt-all" data-ac-all="1" aria-selected="false"><span class="ac-main">אין הצעות בכרטיס הנבחר — הצגת כל הכרטיסים</span><small>התוצאות עשויות להיות בכרטיס השני</small></button>`;box.classList.add("show");$("#search").setAttribute("aria-expanded","true");box.querySelector("[data-ac-all]").onclick=()=>{cardFilter="all";localStorage.setItem("hever-card","all");syncCardSeg();hideAC();applyFilters(true);if(view==="map")$("#sheet").classList.add("open")};return}hideAC();return}
- box.innerHTML=acItems.map((a,i)=>`<button role="option" id="ac-opt-${i}" data-ac="${i}" aria-selected="false"><span class="ac-main"><bdi>${highlightMatch(a.t,raw)}</bdi></span><small>${de(a.s)}</small><span class="ac-kind">${esc(a.kind)}</span></button>`).join("");
+ if(!acItems.length){if(cardFilter!=="all"){const box=$("#acList");box.innerHTML=`<button role="option" id="ac-opt-all" data-ac-all="1" aria-selected="false" tabindex="-1"><span class="ac-main">אין הצעות בכרטיס הנבחר — הצגת כל הכרטיסים</span><small>התוצאות עשויות להיות בכרטיס השני</small></button>`;box.classList.add("show");$("#search").setAttribute("aria-expanded","true");box.querySelector("[data-ac-all]").onclick=()=>{cardFilter="all";localStorage.setItem("hever-card","all");syncCardSeg();hideAC();applyFilters(true);if(view==="map")$("#sheet").classList.add("open")};return}hideAC();return}
+ box.innerHTML=acItems.map((a,i)=>`<button role="option" id="ac-opt-${i}" data-ac="${i}" aria-selected="false" tabindex="-1"><span class="ac-main"><bdi>${highlightMatch(a.t,raw)}</bdi></span><small>${de(a.s)}</small><span class="ac-kind">${esc(a.kind)}</span></button>`).join("");
  box.classList.add("show");$("#search").setAttribute("aria-expanded","true");
  box.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{
   const a=acItems[+b.dataset.ac];hideAC();saveRecent(a.t);
@@ -3441,10 +3443,10 @@ document.addEventListener("click",e=>{if(!e.target.closest("#legendBtn,#mapLegen
 const _mt=document.createElement("button");_mt.className="chip";_mt.id="moreToolsBtn";_mt.textContent="עוד כלים";_mt.setAttribute("aria-expanded","false");
 _mt.onclick=()=>{const t=document.querySelector(".toolbar"),open=!t.classList.contains("show");t.classList.toggle("show",open);_mt.classList.toggle("active",open);_mt.setAttribute("aria-expanded",open)};
 $("#chips").appendChild(_mt);
-$("#clearSearch").onclick=e=>{e.preventDefault();$("#search").value="";nlOff=new Set();nlState=null;hideAC();applyFilters();$("#search").focus()};
+$("#clearSearch").onclick=e=>{e.preventDefault();$("#search").value="";nlOff=new Set();nlState=null;hideAC();acEscaped=false;applyFilters();$("#search").focus()};
 document.addEventListener("keydown",e=>{
  const tag=(e.target.tagName||"").toLowerCase(),typing=tag==="input"||tag==="select"||tag==="textarea";
- if((e.key==="/"&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){e.preventDefault();setView(view==="discover"||view==="mine"||view==="route"?"map":view);$("#search").focus();$("#search").select()}
+ if((e.key==="/"&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){e.preventDefault();setView(view==="discover"||view==="mine"||view==="route"?"map":view);acEscaped=false;$("#search").focus();$("#search").select()}
 });
 setMapLayer(settings.mapLayer||"regular");
 init();
