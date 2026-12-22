@@ -889,6 +889,11 @@ html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
 <p class="ss-err" id="ssNameErr" role="alert">יש להזין שם לחיפוש.</p>
 <div class="ss-modal-actions"><button type="button" class="primary" id="ssModalSave">שמור</button><button type="button" id="ssModalCancel">ביטול</button></div>
 </div></div>
+<div class="ss-modal-bg" id="ssDelBg"><div class="ss-modal" role="alertdialog" aria-modal="true" aria-labelledby="ssDelTitle" aria-describedby="ssDelText">
+<h3 id="ssDelTitle">מחיקת חיפוש שמור</h3>
+<p id="ssDelText"></p>
+<div class="ss-modal-actions"><button type="button" id="ssDelConfirm">מחק חיפוש</button><button type="button" class="primary" id="ssDelCancel">ביטול</button></div>
+</div></div>
 <button class="search-area" id="searchAreaBtn">🔎 חפש באזור זה</button>
 <button class="locate" id="locateBtn" aria-label="קרוב אליי — המיקום ישמש רק לחישוב מרחק במכשיר" title="קרוב אליי — המיקום ישמש רק לחישוב מרחק במכשיר, בלי מעקב ובלי שמירה">◎</button>
 <button class="search-area" id="backViewBtn" style="display:none">↩ חזרה למיקום הקודם במפה</button>
@@ -2134,6 +2139,30 @@ $("#ssNameInput").addEventListener("keydown",e=>{
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&$("#ssModalBg").classList.contains("open"))ssCloseModal();
 });
+
+let _ssDelCb=null,_ssDelFocus=null,_ssDeleting=false;
+function ssAskDelete(rec,cb){
+ if(_ssDelCb)return;
+ _ssDelCb=cb;_ssDeleting=false;_ssDelFocus=document.activeElement;
+ $("#ssDelText").textContent='למחוק את החיפוש השמור "'+rec.name+'" ואת היסטוריית ההשוואה שלו? לא ניתן לשחזר.';
+ $("#ssDelConfirm").disabled=false;$("#ssDelBg").classList.add("open");
+ setTimeout(()=>$("#ssDelCancel").focus(),30); // safe default: Enter activates Cancel, not delete
+}
+function ssCloseDelete(){
+ $("#ssDelBg").classList.remove("open");_ssDelCb=null;_ssDeleting=false;
+ if(_ssDelFocus&&_ssDelFocus.focus)_ssDelFocus.focus();_ssDelFocus=null;
+}
+function ssConfirmDelete(){
+ if(_ssDeleting||!_ssDelCb)return;_ssDeleting=true;$("#ssDelConfirm").disabled=true;
+ const cb=_ssDelCb;ssCloseDelete();cb();
+}
+$("#ssDelConfirm").onclick=ssConfirmDelete;
+$("#ssDelCancel").onclick=()=>ssCloseDelete();
+$("#ssDelBg").addEventListener("click",e=>{if(e.target.id==="ssDelBg")ssCloseDelete()});
+$("#ssDelBg").addEventListener("keydown",e=>{
+ if(e.key==="Escape"){e.preventDefault();ssCloseDelete()}
+ else if(e.key==="Enter"&&document.activeElement!==$("#ssDelConfirm")){e.preventDefault();ssCloseDelete()}
+});
 function ssSaveCurrent(){
  if(!ssCanAdd(savedSearches.length)){
   ssMsg("הגעתם למכסה של 20 חיפושים שמורים. מחקו חיפוש קיים כדי לשמור חדש — שום חיפוש לא נמחק אוטומטית.");
@@ -2210,9 +2239,8 @@ function bindSavedSearches(){
   r.ids=ssComputeIds(r.state);r.meta=ssMeta(r.ids);r.snapAt=Date.now();
   if(!ssPersist()){Object.assign(r,keep);return}renderMine();ssMsg("נקודת ההשוואה עודכנה ✓")});
  $$("[data-ss-del]").forEach(b=>b.onclick=()=>{const r=byRecId(b.dataset.ssDel);if(!r)return;
-  if(!confirm('למחוק את החיפוש השמור "'+r.name+'" ואת היסטוריית ההשוואה שלו?'))return;
-  const i=savedSearches.indexOf(r);savedSearches.splice(i,1);
-  if(!ssPersist()){savedSearches.splice(i,0,r);return}renderMine()});
+  ssAskDelete(r,()=>{const i=savedSearches.indexOf(r);if(i<0)return;savedSearches.splice(i,1);
+  if(!ssPersist()){savedSearches.splice(i,0,r);return}renderMine()})});
 }
 $("#saveSearchBtn").onclick=()=>ssSaveCurrent();
 
