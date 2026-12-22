@@ -812,6 +812,13 @@ html[data-theme="dark"] .way-inherited .achip,html[data-theme="dark"] .way-inher
 
 .complex-tag{background:#1450b4;color:#fff;border:2px solid #fff;border-radius:999px;padding:7px 12px;font:700 13px system-ui;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;min-height:36px}
 html[data-theme="dark"] .complex-tag{background:#2f6fe4;color:#fff}
+/* v52: accessible map-point layer — ONE virtual DOM button (roving focus)
+   positioned over the current Canvas point; invisible and pointer-transparent
+   until keyboard focus, so mouse/touch/drag/zoom are untouched. */
+.map-point{position:fixed;z-index:800;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid transparent;background:transparent;padding:0;opacity:0;pointer-events:none}
+.map-point:focus-visible{opacity:1;border-color:#fff;outline:3px solid var(--focus);outline-offset:1px;background:rgba(37,99,235,.20);box-shadow:0 0 0 7px rgba(37,99,235,.45),0 4px 14px rgba(0,0,0,.35)}
+.map-point:focus-visible::after{content:attr(data-label);position:absolute;bottom:50px;right:50%;transform:translateX(50%);background:var(--ink);color:#fff;border-radius:999px;padding:6px 12px;font:700 13px system-ui;white-space:nowrap;max-width:72vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.card.map-point-current{outline:3px solid var(--focus);outline-offset:-3px}
 .cx-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .cx-chip{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 13px;cursor:pointer}
 .cx-chip[aria-pressed="true"]{background:#1450b4;color:#fff}
@@ -856,7 +863,9 @@ html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
 <body>
 <a class="skip-link" href="#search">דלגו לחיפוש</a>
 <div id="loading" class="loading"><div><div class="logo"></div><h1>מפת חבר טעמים + חבר של קבע</h1><p>טוען מקומות בכל הארץ…</p><div class="spinner"></div></div></div>
-<div id="map" aria-label="מפת בתי העסק"></div>
+<div id="map" aria-label="מפת בתי העסק — Tab מגיע לנקודות העסקים, חצים עוברים בין נקודות"></div>
+<button type="button" id="mapPoint" class="map-point" data-label="" aria-describedby="mapPointHelp" aria-label="נקודות עסקים במפה — טוען"></button>
+<div id="mapPointHelp" class="sr-only">ניווט בין נקודות העסקים במפה: חצים עוברים לנקודה הקרובה בכיוון החץ על המפה, Enter או רווח פותחים את פרטי העסק, Tab יוצא מהמפה.</div>
 
 <header class="topbar">
   <div class="brand">
@@ -1444,7 +1453,102 @@ function renderComplex(){
  $$("[data-cx-cat]").forEach(b=>b.onclick=()=>{cxState.cat=b.dataset.cxCat;renderComplex()});
  $$("[data-cx-place]").forEach(b=>b.onclick=()=>{$("#complexBg").classList.remove("show");openPlace(+b.dataset.cxPlace)});
 }
-document.addEventListener("click",e=>{if(e.target.id==="complexClose"||e.target.id==="complexBg")$("#complexBg").classList.remove("show")});
+document.addEventListener("click",e=>{if(e.target.id==="complexClose"||e.target.id==="complexBg")closeComplex()});
+
+/* ===== v52: accessible map points (Canvas has no DOM/keyboard access).
+   ONE virtual DOM button = roving focus over the filtered points, so the DOM
+   never grows with the dataset. Arrows move spatially to the nearest point
+   in that map direction (Right=east/right of screen, Left=west, even in RTL
+   reading order — the map itself is not mirrored). Enter/Space activate via
+   the native button click. Complex members collapse to one stop that opens
+   the complex list; a single filtered member opens its own details. ===== */
+let mapPointId=null,mapPointRing=null;
+function mapPointCandidates(){
+ const counts=new Map();
+ for(const p of filtered){if(!hasMapPin(p))continue;const d=complexForPlace(p);if(d)counts.set(d.id,(counts.get(d.id)||0)+1)}
+ const seen=new Set(),out=[];
+ for(const p of filtered){if(!hasMapPin(p))continue;const d=complexForPlace(p);
+  if(d&&counts.get(d.id)>1){if(seen.has(d.id))continue;seen.add(d.id)}
+  out.push(p)}
+ return out;
+}
+function mapPointCurrent(cands){return cands.find(p=>p.id===mapPointId)||null}
+function mapPointLabel(p,cands){
+ const d=complexForPlace(p),idx=cands.indexOf(p);
+ const inResults=d?filtered.filter(q=>complexForPlace(q)===d).length:0;
+ if(d&&inResults>1)return "מתחם "+d.label+" — "+complexMembers(d).length+" עסקים במתחם, "+inResults+" מהם בתוצאות הנוכחיות, "+disp(d.city)+". נקודה "+(idx+1)+" מתוך "+cands.length+" במפה. Enter לפתיחת רשימת המתחם, חצים למעבר בין נקודות";
+ const card=p.card==="yellow"?"חבר של קבע (צהוב)":p.card==="both"?"שני הכרטיסים":"חבר טעמים (כחול)";
+ const same=cands.filter(q=>q.lat===p.lat&&q.lng===p.lng);
+ const sameTxt=same.length>1?". נקודה משותפת ל-"+same.length+" עסקים, זהו ה-"+(same.indexOf(p)+1)+" מהם":"";
+ return disp(p.name)+(p.city?", "+disp(p.city):"")+", "+card+", "+geoInfo(p).label+sameTxt+". נקודה "+(idx+1)+" מתוך "+cands.length+" במפה. Enter לפתיחת פרטי העסק, חצים למעבר בין נקודות";
+}
+function positionMapPoint(p){const b=$("#mapPoint");if(!b||!p)return;try{const pt=map.latLngToContainerPoint([p.lat,p.lng]);b.style.left=pt.x+"px";b.style.top=pt.y+"px"}catch(e){}}
+function clearMapPointRing(){if(mapPointRing){try{map.removeLayer(mapPointRing)}catch(e){}mapPointRing=null}
+ try{const cur=document.querySelector(".card.map-point-current");if(cur)cur.classList.remove("map-point-current")}catch(e){}}
+function showMapPointRing(p){clearMapPointRing();
+ try{mapPointRing=L.circleMarker([p.lat,p.lng],{radius:14,color:"#2563EB",weight:3,fill:false,interactive:false}).addTo(map)}catch(e){}
+ try{const el=document.querySelector('[data-place="'+p.id+'"]');const art=el&&el.closest?el.closest(".card"):null;if(art)art.classList.add("map-point-current")}catch(e){}}
+function syncMapPoint(){
+ const b=$("#mapPoint");if(!b)return null;
+ const cands=mapPointCandidates();let p=mapPointCurrent(cands);
+ if(!p&&cands.length){const c=map.getCenter();let best=Infinity;
+  for(const q of cands){const dx=(q.lng-c.lng)*Math.cos(c.lat*Math.PI/180),dy=q.lat-c.lat,dd=dx*dx+dy*dy;if(dd<best){best=dd;p=q}}
+  mapPointId=p.id}
+ if(!cands.length){mapPointId=null;b.disabled=true;b.setAttribute("aria-label","אין נקודות עסקים במפה בתוצאות הנוכחיות");b.dataset.label="";clearMapPointRing();return null}
+ b.disabled=!(view==="map"||view==="list");
+ b.setAttribute("aria-label",mapPointLabel(p,cands));
+ const d=complexForPlace(p),inRes=d?filtered.filter(q=>complexForPlace(q)===d).length:0;
+ b.dataset.label=d&&inRes>1?"🏬 "+d.label+" · "+complexMembers(d).length+" עסקים":disp(p.name)+(p.city?" · "+disp(p.city):"");
+ positionMapPoint(p);
+ if(document.activeElement===b)showMapPointRing(p);
+ return p;
+}
+function ensureMapPointVisible(p){try{const pt=map.latLngToContainerPoint([p.lat,p.lng]);
+ /* keep the focus ring clear of the topbar (top) and sheet/nav (bottom) */
+ if(pt.x<50||pt.x>window.innerWidth-50||pt.y<210||pt.y>window.innerHeight-240||!map.getBounds().pad(-0.12).contains([p.lat,p.lng]))
+  map.panTo([p.lat,p.lng],{animate:!settings.reduceMotion})}catch(e){}}
+function setMapPoint(p){if(!p)return null;mapPointId=p.id;syncMapPoint();ensureMapPointVisible(p);showMapPointRing(p);positionMapPoint(p);return p}
+function moveMapPoint(dir){
+ const cands=mapPointCandidates();if(!cands.length)return null;
+ let cur=mapPointCurrent(cands);if(!cur)return syncMapPoint();
+ const same=cands.filter(p=>p.lat===cur.lat&&p.lng===cur.lng);
+ if(same.length>1){const i=same.indexOf(cur),j=i+((dir[0]+dir[1])>0?1:-1);
+  if(j>=0&&j<same.length)return setMapPoint(same[j])}
+ const cos=Math.cos(cur.lat*Math.PI/180);let best=null,bestScore=Infinity;
+ for(const q of cands){if(q===cur)continue;
+  const dx=(q.lng-cur.lng)*cos,dy=q.lat-cur.lat,along=dx*dir[0]+dy*dir[1];
+  if(along<=1e-9)continue;
+  const score=along+2*Math.abs(dx*dir[1]-dy*dir[0]);
+  if(score<bestScore){bestScore=score;best=q}}
+ return best?setMapPoint(best):null;
+}
+function activateMapPoint(){
+ const p=mapPointCurrent(mapPointCandidates())||syncMapPoint();if(!p)return;
+ const d=complexForPlace(p),inRes=d?filtered.filter(q=>complexForPlace(q)===d).length:0;
+ if(d&&inRes>1)openComplex(d.id);else openPlace(p.id);
+}
+function closeComplex(){
+ const bg=$("#complexBg");if(!bg.classList.contains("show"))return false;
+ bg.classList.remove("show");
+ /* dialog focus-restore (MutationObserver) returns focus to the opener;
+    this fallback covers a rebuilt complex tag (detached opener) */
+ setTimeout(()=>{const ae=document.activeElement;
+  if(!ae||ae===document.body){const target=document.querySelector(".complex-tag")||$("#mapPoint");
+   if(target&&!target.disabled)target.focus({preventScroll:true})}},60);
+ return true;
+}
+(function(){const b=$("#mapPoint");if(!b)return;
+ b.addEventListener("focus",()=>{const p=syncMapPoint();if(p){ensureMapPointVisible(p);showMapPointRing(p);positionMapPoint(p)}});
+ b.addEventListener("blur",clearMapPointRing);
+ b.addEventListener("click",activateMapPoint);
+ b.addEventListener("keydown",e=>{
+  const dirs={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+  if(dirs[e.key]){e.preventDefault();e.stopPropagation();moveMapPoint(dirs[e.key])}
+  else if(e.key==="Home"||e.key==="End"){e.preventDefault();const c=mapPointCandidates();if(c.length)setMapPoint(e.key==="Home"?c[0]:c[c.length-1])}
+ });
+ if(map.on)map.on("move zoom",()=>{const p=byId.get(mapPointId);if(p)positionMapPoint(p)});
+})();
+/* ===== end v52 map points ===== */
 
 function renderMarkers(){
  const z=map.getZoom();
@@ -1466,7 +1570,7 @@ function renderMarkers(){
    L.marker([la,lo],{keyboard:true,title:g.length+" בתי עסק — לחצו להגדלה",icon:L.divIcon({className:"",html:`<div class="cluster-pin ${cls}" style="width:${size}px;height:${size}px" role="button" aria-label="${g.length} בתי עסק, לחצו להגדלה">${g.length}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]})})
     .on("click",()=>flyBounds(L.latLngBounds(g.map(p=>[p.lat,p.lng])).pad(.15))).addTo(clusterLayer);
   }
-  return;
+  syncMapPoint();return;
  }
  if(map.hasLayer(clusterLayer)){clusterLayer.clearLayers();map.removeLayer(clusterLayer)}
  const want=new Set(filtered.map(p=>p.id)),bounds=map.getBounds().pad(.25);
@@ -1506,7 +1610,7 @@ function renderMarkers(){
  }
  for(const[,m]of labelCands)if(!labeled.has(m)&&m.getTooltip())m.unbindTooltip();
  if(z<17)markers.forEach(m=>{if(m.getTooltip())m.unbindTooltip()});
- renderComplexTags();
+ renderComplexTags();syncMapPoint();
 }
 function hasActiveFilters(){return!!($("#search").value.trim()||activeChip!=="all"||F.city||F.cat||F.cui||F.kos!==""||F.opt||F.rad||F.geo||cardFilter!=="all")}
 function visiblePlaces(){
@@ -2298,6 +2402,7 @@ function setView(v){
  if(v==="route")renderRoute();
  if(v==="way")renderWay();
  if(v==="map"||v==="list"){setTimeout(()=>{map.invalidateSize();renderList()},60)}
+ syncMapPoint();
 }
 const CHIPS=[["all","הכול"],["near","◎ קרוב אליי"],["kosher","✓ כשר"],["nonkosher","לא כשר"],["delivery","🛵 משלוחים"],["pickup","🛍️ איסוף עצמי"],["dine","🍽️ ישיבה"],["favorites","❤️ מועדפים"],["both","🔵🟡 שני הכרטיסים"],["online","🌐 אונליין"]];
 $("#chips").innerHTML=CHIPS.map(([k,t])=>`<button class="chip${k==="all"?" active":""}" data-chip="${k}" aria-pressed="${k==="all"}">${t}</button>`).join("");
@@ -3212,6 +3317,7 @@ function handleEscape(){if($("#ssDelBg").classList.contains("open")){ssCloseDele
  if($("#layerMenu").classList.contains("show")||$("#mapLegend").classList.contains("show")){$("#layerMenu").classList.remove("show");$("#mapLegend").classList.remove("show");$("#legendBtn").setAttribute("aria-expanded","false");$("#layerBtn").setAttribute("aria-expanded","false");return true}
  for(const id of["reportBg","settingsBg","filterBg","compareBg"]){if($("#"+id).classList.contains("show")){$("#"+id).classList.remove("show");return true}}
  if($("#placeBg").classList.contains("show")){closePlace();return true}
+ if($("#complexBg").classList.contains("show")){closeComplex();return true}
  if($("#privacyPanel").classList.contains("show")){$("#privacyPanel").classList.remove("show");document.body.classList.remove("panel-open");return true}
  if($("#aboutPanel").classList.contains("show")){$("#aboutPanel").classList.remove("show");document.body.classList.remove("panel-open");return true}
  if(view==="discover"||view==="mine"||view==="route"){setView("map");return true}return false}
