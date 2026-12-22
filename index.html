@@ -138,7 +138,7 @@ html[data-theme="dark"] body{background:var(--bg)}
 html[data-theme="dark"] body.tiles-regular .leaflet-tile{filter:brightness(.82) invert(.92) hue-rotate(180deg) saturate(.6)}
 html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="dark"] .sheet,html[data-theme="dark"] .card,html[data-theme="dark"] .modal,html[data-theme="dark"] .tile,html[data-theme="dark"] .empty,html[data-theme="dark"] .bottomnav,html[data-theme="dark"] .chip,html[data-theme="dark"] .locate,html[data-theme="dark"] .sort,html[data-theme="dark"] .filters select,html[data-theme="dark"] .small-actions button,html[data-theme="dark"] .route-nav-all{background:var(--card);color:var(--ink)}
 html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
-html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#0e1622}
+html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#2f3b4c}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .card-main{display:flex;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;text-align:right;align-items:flex-start;cursor:pointer;font:inherit;color:inherit}
 .card-actions{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
@@ -1155,17 +1155,82 @@ const TILE_LAYERS={
  satellite:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:19,errorTileUrl:TILE_ERR,attribution:'Imagery © <a href="https://www.esri.com">Esri</a>, Maxar, Earthstar Geographics'})
 };
 let activeTiles=null,activeLayerName=null;
-function setMapLayer(name){
+/* TILE-HEALTH-START: pure failure accounting (no reset on a single load) */
+function createTileHealth(opts){
+ opts=opts||{};const win=opts.windowMs||15000,minErr=opts.minErrors||6,ratio=opts.ratio||0.35,hard=opts.hardErrors||12;
+ let events=[]; // {t,ok}
+ function prune(now){events=events.filter(e=>now-e.t<win)}
+ return{
+  record(ok,now){now=now==null?Date.now():now;prune(now);events.push({t:now,ok:!!ok});
+   const errs=events.filter(e=>!e.ok).length,total=events.length;
+   return{errors:errs,loads:total-errs,total,ratio:total?errs/total:0,
+    fallback:errs>=hard||(errs>=minErr&&total>0&&errs/total>=ratio)}},
+  reset(){events=[]},
+  snapshot(now){now=now==null?Date.now():now;prune(now);const errs=events.filter(e=>!e.ok).length;
+   return{errors:errs,loads:events.length-errs,total:events.length}}
+ };
+}
+function tileRetryDelay(attempt){return [800,2000,4500][attempt-1]||null} // max 3 retries, then stop
+const TILE_FALLBACK={terrain:"regular",satellite:"regular",dark:"regular",regular:"clean",clean:null};
+/* TILE-HEALTH-END */
+const tileHealth={};let tileFallbackAt=0,tileFallbackCount=0,pendingOldLayer=null;
+const failedTiles=new Map();
+function tileKey(layer,c){return layer+"|"+(c?c.z+"/"+c.x+"/"+c.y:"?")}
+function retryFailedTile(key,force){
+ const rec=failedTiles.get(key);if(!rec)return;
+ if(!force&&rec.attempts>=3)return;
+ const delay=force?0:tileRetryDelay(rec.attempts+1);if(delay==null)return;
+ clearTimeout(rec.timer);
+ rec.timer=setTimeout(()=>{
+  const cur=failedTiles.get(key);if(!cur||!cur.tile||!cur.tile.isConnected)return;
+  cur.attempts++;cur.pending=true;
+  try{const url=TILE_LAYERS[cur.layer].getTileUrl(cur.coords);
+   cur.tile.src=url+(url.includes("?")?"&":"?")+"_r="+cur.attempts;}catch(e){}
+ },delay);
+}
+window.addEventListener("online",()=>{ // network back: retry only failed tiles, never reload good ones
+ for(const key of[...failedTiles.keys()]){const r=failedTiles.get(key);if(r)r.attempts=0;retryFailedTile(key,true)}
+});
+function hookTileLayer(name){
+ const layer=TILE_LAYERS[name];if(layer._errHook)return;layer._errHook=true;
+ tileHealth[name]=createTileHealth();
+ layer.on("tileload",e=>{
+  const key=tileKey(name,e.coords);failedTiles.delete(key);
+  tileHealth[name].record(true);
+  if(pendingOldLayer&&activeLayerName===name&&pendingOldLayer!==layer){
+   map.removeLayer(pendingOldLayer);pendingOldLayer=null;}
+ });
+ layer.on("tileunload",e=>{const key=tileKey(name,e.coords);const r=failedTiles.get(key);
+  if(r){clearTimeout(r.timer);failedTiles.delete(key)}});
+ layer.on("tileerror",e=>{
+  const key=tileKey(name,e.coords);
+  if(!failedTiles.has(key))failedTiles.set(key,{layer:name,coords:e.coords,tile:e.tile,attempts:0,pending:false});
+  else failedTiles.get(key).tile=e.tile;
+  const st=tileHealth[name].record(false);
+  retryFailedTile(key,false);
+  if(!st.fallback||activeLayerName!==name)return;
+  const target=TILE_FALLBACK[name],now=Date.now();
+  // anti-flap: at most 2 automatic fallbacks per 5 minutes, 60s apart
+  if(now-tileFallbackAt<60000||tileFallbackCount>=2)return;
+  if(!target){tileFallbackAt=now;tileFallbackCount++;
+   toast("חלק מאריחי המפה לא נטענו — מנסים שוב, הסימונים והניווט ממשיכים לעבוד");return}
+  tileFallbackAt=now;tileFallbackCount++;tileHealth[name].reset();
+  toast("חלק מאריחי המפה לא נטענו — עברנו לשכבת מפה חלופית");
+  setMapLayer(target,true);
+ });
+}
+function setMapLayer(name,automatic){
  if(!TILE_LAYERS[name])name="regular";
+ if(!automatic){tileFallbackCount=0} // explicit user choice re-arms fallback
  settings.mapLayer=name;saveSettings();
- if(activeTiles&&activeLayerName!==name)map.removeLayer(activeTiles);
- activeTiles=TILE_LAYERS[name];activeLayerName=name;
+ const old=(activeTiles&&activeLayerName!==name)?activeTiles:null;
+ activeTiles=TILE_LAYERS[name];activeLayerName=name;hookTileLayer(name);
  if(!map.hasLayer(activeTiles))activeTiles.addTo(map);
+ if(old&&old!==activeTiles){ // keep old layer visible until new tiles arrive (no blank/black flash)
+  pendingOldLayer=old;
+  setTimeout(()=>{if(pendingOldLayer===old){map.removeLayer(old);pendingOldLayer=null}},4000);
+ }
  ["regular","clean","dark","terrain","satellite"].forEach(n=>document.body.classList.toggle("tiles-"+n,n===name));
- if(!activeTiles._errHook){activeTiles._errHook=true;let errs=[];
-  activeTiles.on("tileload",()=>{errs=[]});
-  activeTiles.on("tileerror",()=>{const now=Date.now();errs=errs.filter(t=>now-t<8000);errs.push(now);
-   if(errs.length>=12&&activeTiles===TILE_LAYERS[name]&&name!=="regular"){errs=[];toast("שכבת המפה לא נטענה — עברנו למפה רגילה");setMapLayer("regular")}})}
  $$("#layerMenu button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===name));
  const sel=$("#setLayer");if(sel)sel.value=name;
 }
