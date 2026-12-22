@@ -1648,7 +1648,7 @@ function cardHTML(p,showReason){
   <span class="card-actions"><button type="button" class="rte ${routeStops.includes(p.id)?"on":""}" data-route="${p.id}" aria-pressed="${routeStops.includes(p.id)}" aria-label="${routeStops.includes(p.id)?"הסרה מהסיבוב":"הוספה לסיבוב"}" title="סיבוב קניות">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 לסיבוב"}</button><button type="button" class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</button><button type="button" class="fav ${fav?"on":""}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${fav?"הסר מהמועדפים":"הוסף למועדפים"}">${fav?"❤️":"🤍"}</button></span></article>`;
 }
 function bindCards(root){
- root.querySelectorAll("[data-fav]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleFav(+el.dataset.fav)}));
+ root.querySelectorAll("[data-fav]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleFav(+el.dataset.fav,{keyboard:e.detail===0,root,index:[...root.querySelectorAll("[data-fav]")].indexOf(el)})}));
  root.querySelectorAll("[data-route]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleRoute(+el.dataset.route)}));
  root.querySelectorAll("[data-cmp]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleCompare(+el.dataset.cmp);syncCompareUI(+el.dataset.cmp)}));
  root.querySelectorAll("[data-place]").forEach(el=>el.addEventListener("click",e=>{
@@ -1797,7 +1797,8 @@ function applyFilters(announce){
  if(announce)toast("נמצאו "+placesText(filtered.length));
  if(view==="discover")renderRecoOnly();
 }
-function toggleFav(id){
+function toggleFav(id,opts){
+ opts=opts||{};
  favorites.has(id)?favorites.delete(id):favorites.add(id);saveFavs();
  /* recompute the filtered set (not just re-render): with the favorites chip active the
     stale `filtered` array kept removed places and the old count on screen */
@@ -1808,8 +1809,23 @@ function toggleFav(id){
  if(view==="mine")renderMine();
  if(view==="discover")renderRecoOnly();
  const pf=$("#placeFav");
- if(pf&&location.hash==="#place="+id){const f=favorites.has(id);pf.textContent=f?"❤️":"🤍";pf.classList.toggle("on",f)}
+ if(pf&&location.hash==="#place="+id){const f=favorites.has(id);pf.textContent=f?"❤️":"🤍";pf.classList.toggle("on",f);pf.setAttribute("aria-pressed",f);pf.setAttribute("aria-label",f?"הסר מהמועדפים":"הוסף למועדפים")}
  toast(favorites.has(id)?"נוסף למקומות שלי ❤️":"הוסר מהמועדפים");
+ /* v50: applyFilters/renderMine rebuild the card DOM, destroying the focused
+    heart button and dropping focus to <body>. For keyboard activation only
+    (click detail===0; mouse/touch have detail>=1 and are never focus-stolen),
+    restore focus to the rebuilt button for the same place. If the card left
+    the list (favorites chip / "mine" view), focus the heart now at the same
+    index, else the last one. preventScroll: no scroll jump, no map move. */
+ if(opts.keyboard){
+  let target=null;
+  if(opts.place)target=$("#placeFav");
+  else if(opts.root&&opts.root.isConnected){
+   target=opts.root.querySelector('[data-fav="'+id+'"]');
+   if(!target){const all=opts.root.querySelectorAll("[data-fav]");if(all.length)target=all[Math.min(opts.index||0,all.length-1)]}
+  }
+  if(target)target.focus({preventScroll:true});
+ }
 }
 function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(placeQueryText(p))}
 function openPlace(id){
@@ -1821,7 +1837,7 @@ function openPlace(id){
   <div class="place-banner" style="background:linear-gradient(135deg,${bg},var(--surface2))">${ico}<small>איור קטגוריה — אין תמונת סניף מורשית</small></div>
   <div class="place-hero"><span class="cat-ico" style="background:${bg}">${ico}</span>
    <div style="flex:1;min-width:0"><h2><bdi>${de(p.name)}</bdi></h2><p>${de(p.category)}${p.cuisines?.length?" · "+esc(p.cuisines.join(" · ")):""}</p></div>
-   <button class="fav ${fav?"on":""}" id="placeFav" aria-label="מועדפים" style="font-size:27px">${fav?"❤️":"🤍"}</button></div>
+   <button class="fav ${fav?"on":""}" id="placeFav" aria-pressed="${fav}" aria-label="${fav?"הסר מהמועדפים":"הוסף למועדפים"}" style="font-size:27px">${fav?"❤️":"🤍"}</button></div>
   <div class="tags" style="margin-top:13px">${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)} מכם</span>`:""}
    ${cardTags(p)}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"✓ כשר":"לא כשר"}</span>`}
    ${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</div>
@@ -1845,7 +1861,7 @@ function openPlace(id){
   </div>
   <p style="color:var(--muted);font-size:12.5px;line-height:1.6">מקור: הרשימה הרשמית ב-hvr.co.il. מומלץ לוודא מול בית העסק לפני הגעה.</p>`;
  $("#placeBg").classList.add("show");$("#placeBg .modal").scrollTop=0;
- $("#placeFav").onclick=e=>{toggleFav(id);const f=favorites.has(id);e.currentTarget.textContent=f?"❤️":"🤍";e.currentTarget.classList.toggle("on",f)};
+ $("#placeFav").onclick=e=>{toggleFav(id,{keyboard:e.detail===0,place:true});const f=favorites.has(id);e.currentTarget.textContent=f?"❤️":"🤍";e.currentTarget.classList.toggle("on",f);e.currentTarget.setAttribute("aria-pressed",f);e.currentTarget.setAttribute("aria-label",f?"הסר מהמועדפים":"הוסף למועדפים")};
  $("#closePlace").onclick=closePlace;
  $("#sharePlace").onclick=()=>shareText(disp(p.name)+" — חבר טעמים",disp(p.name)+(isOnline(p)?" — חנות אונליין":", "+disp(cleanAddress(p))),location.origin+location.pathname+"#place="+p.id);
  $("#compareBtn").onclick=e=>{toggleCompare(p.id);e.currentTarget.textContent=compareSet.has(p.id)?"✓ בהשוואה":"⚖️ הוספה להשוואה";syncCompareUI(p.id)};
