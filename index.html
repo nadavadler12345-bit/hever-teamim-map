@@ -140,6 +140,9 @@ html[data-theme="dark"] .brand,html[data-theme="dark"] .search,html[data-theme="
 html[data-theme="dark"] .detail{background:#101b28} html[data-theme="dark"] .detail .row{color:#c6d3e4}
 html[data-theme="dark"] #map,html[data-theme="dark"] .leaflet-container{background:#0e1622}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.card-main{display:flex;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;text-align:right;align-items:flex-start;cursor:pointer;font:inherit;color:inherit}
+.card-actions{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
+.card-actions button{background:none;border:0;cursor:pointer;font:inherit}
 .toolbar{display:flex;gap:7px;overflow-x:auto;padding:7px 2px 2px;scrollbar-width:none}.toolbar::-webkit-scrollbar{display:none}
 .tool{flex:0 0 auto;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(16,35,63,.08)}
 html[data-theme="dark"] .tool{background:var(--card)}
@@ -1637,23 +1640,19 @@ function cardTags(p){return (p.card==="both"?'<span class="tag both"><span class
 
 function cardHTML(p,showReason){
  const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
- return `<button class="card" data-place="${p.id}">
+ return `<article class="card"><button type="button" class="card-main" data-place="${p.id}" aria-label="פתיחת פרטי ${esc(p.name)}">
   <span class="cat-ico" style="background:${bg}">${ico}</span>
   <span style="flex:1;min-width:0"><h3><bdi>${de(p.name)}</bdi></h3>
   <div class="meta">${de(p.category)} · ${isOnline(p)?"חנות אונליין":`<bdi>${de(cleanAddress(p))}</bdi>${geoInfo(p).k==="approx"?" · מיקום מקורב":geoInfo(p).k==="missing"?" · אין מיקום במפה":""}`}</div>
-  <span class="tags">${cardTags(p)}${geoBadge(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span>${showReason&&matchReason(p)?`<span class="match-why ${matchReason(p).kind}"><bdi>${esc(matchReason(p).label)}</bdi></span>`:""}</span>
-  <span class="card-actions"><span class="rte ${routeStops.includes(p.id)?"on":""}" data-route="${p.id}" role="button" aria-pressed="${routeStops.includes(p.id)}" aria-label="${routeStops.includes(p.id)?"הסרה מהסיבוב":"הוספה לסיבוב"}" title="סיבוב קניות">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 לסיבוב"}</span><span class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" role="button" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</span><span class="fav ${fav?"on":""}" data-fav="${p.id}" role="button" aria-label="מועדפים">${fav?"❤️":"🤍"}</span></span></button>`;
+  <span class="tags">${cardTags(p)}${geoBadge(p)}${userPos&&hasMapPin(p)?`<span class="tag dist">📍 ${distLabel(p)}</span>`:""}${p.kosher===null?"":`<span class="tag ${p.kosher?"kosher":"non"}">${p.kosher?"כשר":"לא כשר"}</span>`}${optionTags(p).map(o=>`<span class="tag">${esc(o)}</span>`).join("")}</span>${showReason&&matchReason(p)?`<span class="match-why ${matchReason(p).kind}"><bdi>${esc(matchReason(p).label)}</bdi></span>`:""}</span></button>
+  <span class="card-actions"><button type="button" class="rte ${routeStops.includes(p.id)?"on":""}" data-route="${p.id}" aria-pressed="${routeStops.includes(p.id)}" aria-label="${routeStops.includes(p.id)?"הסרה מהסיבוב":"הוספה לסיבוב"}" title="סיבוב קניות">${routeStops.includes(p.id)?"✓ בסיבוב":"🧭 לסיבוב"}</button><button type="button" class="cmp ${compareSet.has(p.id)?"on":""}" data-cmp="${p.id}" aria-pressed="${compareSet.has(p.id)}" aria-label="${compareSet.has(p.id)?"הסרה מההשוואה":"הוספה להשוואה"}" title="השוואה">${compareSet.has(p.id)?"✓ בהשוואה":"⚖️ השוואה"}</button><button type="button" class="fav ${fav?"on":""}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${fav?"הסר מהמועדפים":"הוסף למועדפים"}">${fav?"❤️":"🤍"}</button></span></article>`;
 }
 function bindCards(root){
+ root.querySelectorAll("[data-fav]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleFav(+el.dataset.fav)}));
+ root.querySelectorAll("[data-route]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleRoute(+el.dataset.route)}));
+ root.querySelectorAll("[data-cmp]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();toggleCompare(+el.dataset.cmp);syncCompareUI(+el.dataset.cmp)}));
  root.querySelectorAll("[data-place]").forEach(el=>el.addEventListener("click",e=>{
-  const fav=e.target.closest("[data-fav]");
-  if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return}
-  const rte=e.target.closest("[data-route]");
-  if(rte){e.stopPropagation();toggleRoute(+rte.dataset.route);return}
-  const cmp=e.target.closest("[data-cmp]");
-  if(cmp){e.stopPropagation();toggleCompare(+cmp.dataset.cmp);syncCompareUI(+cmp.dataset.cmp);return}
   const _p=byId.get(+el.dataset.place);openPlace(+el.dataset.place);
-  /* Clicking a result outside the framed (primary-cluster) area focuses it. */
   if(_p&&hasMapPin(_p)&&view==="map"&&!map.getBounds().contains([_p.lat,_p.lng]))flyTo([_p.lat,_p.lng],15);
  }));
 }
