@@ -2134,10 +2134,10 @@ $("#ssModalCancel").onclick=()=>ssCloseModal();
 $("#ssModalBg").addEventListener("click",e=>{if(e.target.id==="ssModalBg")ssCloseModal()});
 $("#ssNameInput").addEventListener("keydown",e=>{
  if(e.key==="Enter"){e.preventDefault();ssModalSubmit()}
- else if(e.key==="Escape"){e.preventDefault();ssCloseModal()}
+ else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ssCloseModal()}
 });
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"&&$("#ssModalBg").classList.contains("open"))ssCloseModal();
+ if(e.key==="Escape"&&$("#ssModalBg").classList.contains("open")){e.preventDefault();e.stopImmediatePropagation();ssCloseModal()}
 });
 
 let _ssDelCb=null,_ssDelFocus=null,_ssDeleting=false;
@@ -2160,7 +2160,7 @@ $("#ssDelConfirm").onclick=ssConfirmDelete;
 $("#ssDelCancel").onclick=()=>ssCloseDelete();
 $("#ssDelBg").addEventListener("click",e=>{if(e.target.id==="ssDelBg")ssCloseDelete()});
 $("#ssDelBg").addEventListener("keydown",e=>{
- if(e.key==="Escape"){e.preventDefault();ssCloseDelete()}
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ssCloseDelete()}
  else if(e.key==="Enter"&&document.activeElement!==$("#ssDelConfirm")){e.preventDefault();ssCloseDelete()}
 });
 function ssSaveCurrent(){
@@ -3187,7 +3187,9 @@ $("#suggestBtn").onclick=()=>{
  const body=encodeURIComponent("שם העסק: \nעיר וכתובת: \nקטגוריה: \nכשרות: \nהאם מכבד את הכרטיס הכחול: ");
  window.open(REPO+"/issues/new?title="+title+"&body="+body,"_blank","noopener");
 };
-function handleEscape(){if($("#acList").classList.contains("show")){hideAC();return true}
+function handleEscape(){if($("#ssDelBg").classList.contains("open")){ssCloseDelete();return true}
+ if($("#ssModalBg").classList.contains("open")){ssCloseModal();return true}
+ if($("#acList").classList.contains("show")){hideAC();return true}
  if($("#layerMenu").classList.contains("show")||$("#mapLegend").classList.contains("show")){$("#layerMenu").classList.remove("show");$("#mapLegend").classList.remove("show");$("#legendBtn").setAttribute("aria-expanded","false");$("#layerBtn").setAttribute("aria-expanded","false");return true}
  for(const id of["reportBg","settingsBg","filterBg","compareBg"]){if($("#"+id).classList.contains("show")){$("#"+id).classList.remove("show");return true}}
  if($("#placeBg").classList.contains("show")){closePlace();return true}
