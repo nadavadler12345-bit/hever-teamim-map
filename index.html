@@ -999,7 +999,7 @@ html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
    <div class="row"><b>עדכון אחרון:</b> 21.12.2026. פרטים כמו טלפון ושעות פתיחה אינם ברשימה הרשמית ולכן מוצגים כ״לא זמין״ — לדירוגים, תמונות ושעות עדכניות יש קישור ל-Google Maps בכל כרטיס.</div>
    <div class="row" id="aboutGeo"><b>מיקומים:</b> מחושב מהמאגר…</div>
    <div class="row"><b>הבהרה:</b> זהו מיזם עצמאי של משתמש, לא שירות רשמי של מועדון חבר. אין שיוך או חסות. מומלץ לוודא מול בית העסק שההטבה בתוקף לפני הגעה.</div>
-   <div class="row"><b>פרטיות:</b> מועדפים ודיווחים נשמרים במכשיר שלכם בלבד. אין מעקב ואין שליחת נתונים אישיים.</div>
+   <div class="row"><b>פרטיות:</b> מועדפים ודיווחים נשמרים במכשיר שלכם בלבד. נמדדים ביקורים באופן מצטבר ואנונימי בלבד (GoatCounter, בלי cookies), בלי נתונים אישיים.</div>
   </div>
   <h3 class="sec">יצירת קשר ודיווחים</h3>
   <p class="sub">מצאתם טעות או עסק חסר? דווחו דרך כפתור הדיווח בכרטיס העסק, או פתחו פנייה במאגר הפרויקט:</p>
@@ -1036,7 +1036,7 @@ html[data-theme="dark"] .ss-modal .ss-err{color:#fca5a5}
 </div></div>
 <section class="panel" id="privacyPanel" aria-label="פרטיות"><div class="wrap">
   <button class="panel-close" id="privacyClose">← חזרה למפה</button>
-  <h2 style="margin-top:14px">פרטיות</h2>
+  <h2 style="margin-top:14px">פרטיות</h2><div class="row"><b>מדידת ביקורים:</b> האתר משתמש ב-GoatCounter למדידה מצטברת ואנונימית של ביקורים ופעולות כלליות (למשל חיפוש, פתיחת עסק, ניווט), בלי cookies ובלי שמירת כתובת IP. לא נשלחים שם, מיקום מדויק, טקסט חיפוש או נתונים מהמכשיר שלכם.</div>
   <div class="detail">
    <div class="row"><b>מה נשמר במכשיר:</b> מועדפים, רשימות אישיות, השוואה, סיבוב קניות, מוצא/יעד של ״בדרך שלי״ (בלי קואורדינטות מיקום; מסלול כביש אמיתי מ-OSRM רק בהסכמה מפורשת, והגיאומטריה לא נשמרת), דיווחים, חיפושים שמורים והיסטוריית ההשוואה שלהם, חיפושים אחרונים, מקומות שנפתחו (להמלצות "בשבילך עכשיו"), הגדרות תצוגה ומונה כניסות — ב-localStorage של הדפדפן בלבד.</div>
    <div class="row"><b>מה לא קורה:</b> אין חשבון משתמש, אין מעקב, אין שליחת נתונים אישיים לשרת. האתר סטטי (GitHub Pages).</div>
@@ -2021,7 +2021,7 @@ function toggleFav(id,opts){
  }
 }
 function gmapsSearch(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(placeQueryText(p))}
-function openPlace(id){
+function openPlace(id){if(window.gcEvent)gcEvent("place-open");
  const p=byId.get(id);if(!p)return;
  trackViewed(id);
  const[ico,bg]=catStyle(p.category),fav=favorites.has(p.id);
@@ -3494,7 +3494,7 @@ $("#search").addEventListener("keydown",e=>{
   if(btns[i].id)$("#search").setAttribute("aria-activedescendant",btns[i].id);return}
  if(e.key==="Enter"){const sel=$('#acList button[aria-selected="true"]');
   if(sel){e.preventDefault();sel.click();return}
-  saveRecent($("#search").value);hideAC();applyFilters(true);if(view==="map")$("#sheet").classList.add("open")}
+  saveRecent($("#search").value);if(window.gcEvent)gcEvent("search");hideAC();applyFilters(true);if(view==="map")$("#sheet").classList.add("open")}
 });
 /* autocomplete */
 function hideAC(){$("#acList").classList.remove("show");$("#search").setAttribute("aria-expanded","false");$("#search").removeAttribute("aria-activedescendant")}
@@ -3681,5 +3681,8 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
 })();
 </script>
+<script data-goatcounter="https://nadavadler.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>window.gcEvent=function(n){try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:n,event:true})}catch(e){}};
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(a&&/google\.com\/maps|waze\.com/.test(a.href||""))gcEvent("navigate-click")},true);</script>
 </body>
 </html>
